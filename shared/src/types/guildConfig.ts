@@ -190,6 +190,35 @@ export interface IIslamicContent {
   recentlySent?: { id: string; at: string }[];
 }
 
+/**
+ * إعدادات نظام الألعاب المجانية: يرصد الألعاب المدفوعة على PC التي أصبحت
+ * مجانية (خصم 100%) من مصادر حقيقية وينشرها في قناة محددة.
+ */
+export interface IFreeGamesConfig {
+  enabled: boolean;
+  /** قناة النشر */
+  channelId: string | null;
+  /** رتبة اختيارية تُذكر مع كل إشعار (null = بدون منشن) */
+  mentionRoleId: string | null;
+  /** أقل سعر أصلي بالدولار حتى تُنشر اللعبة (0 = بدون حد أدنى) */
+  minWorthUsd: number;
+  /** آخر فحص ناجح للمصادر (ISO) */
+  lastCheckAt: string | null;
+  /** آخر نشر فعلي (ISO) */
+  lastPostedAt: string | null;
+  /** هل تمت تهيئة قائمة العروض الأساسية (حتى لا تُرسل العروض السابقة عند أول تفعيل) */
+  initialized: boolean;
+  /** العروض التي رُصدت/نُشرت سابقًا لهذا السيرفر — { key, at } */
+  seenOffers: { key: string; at: string }[];
+}
+
+export interface IFreeGamesConfigInput {
+  enabled: boolean;
+  channelId: string | null;
+  mentionRoleId: string | null;
+  minWorthUsd: number;
+}
+
 export interface IGuildConfig {
   _id?: string;
   guildId: string;
@@ -410,6 +439,9 @@ export interface IGuildConfig {
   /** نظام الأذكار والمحتوى الإسلامي (مستقل — يمكن تشغيله وإيقافه) */
   islamicContent: IIslamicContent;
 
+  /** إشعارات الألعاب المدفوعة التي أصبحت مجانية على PC */
+  freeGames: IFreeGamesConfig;
+
   /** رولات الرياكشن: منح/إزالة رتبة عند الرياكشن على رسالة */
   reactionRoles: {
     enabled: boolean;
@@ -475,6 +507,29 @@ export interface IGuildConfig {
 
   createdAt: Date;
   updatedAt: Date;
+}
+
+/** إعدادات الألعاب المجانية محلولة مع القيم الافتراضية — متوافقة مع المستندات القديمة */
+export function resolveFreeGamesConfig(
+  config?: Pick<IGuildConfig, "freeGames"> | null
+): IFreeGamesConfig {
+  const fg = config?.freeGames as Partial<IFreeGamesConfig> | undefined;
+  const minWorth = Number(fg?.minWorthUsd);
+  const seenOffers = Array.isArray(fg?.seenOffers)
+    ? fg!.seenOffers
+        .filter((item) => item && typeof item.key === "string" && item.key.length > 0)
+        .map((item) => ({ key: item.key, at: typeof item.at === "string" ? item.at : new Date(0).toISOString() }))
+    : [];
+  return {
+    enabled: Boolean(fg?.enabled),
+    channelId: fg?.channelId || null,
+    mentionRoleId: fg?.mentionRoleId || null,
+    minWorthUsd: Number.isFinite(minWorth) ? Math.max(0, minWorth) : 0,
+    lastCheckAt: fg?.lastCheckAt ?? null,
+    lastPostedAt: fg?.lastPostedAt ?? null,
+    initialized: Boolean(fg?.initialized),
+    seenOffers
+  };
 }
 
 /** إعدادات Starboard محلولة مع defaults — للمستندات القديمة بدون الحقل */
@@ -683,6 +738,17 @@ export function createDefaultGuildConfig(guildId: string): IGuildConfig {
       azkarCategories: ["أذكار الصباح", "أذكار المساء", "أذكار النوم"],
       antiRepeatMinutes: 180,
       recentlySent: []
+    },
+
+    freeGames: {
+      enabled: false,
+      channelId: null,
+      mentionRoleId: null,
+      minWorthUsd: 0,
+      lastCheckAt: null,
+      lastPostedAt: null,
+      initialized: false,
+      seenOffers: []
     },
 
     reactionRoles: {

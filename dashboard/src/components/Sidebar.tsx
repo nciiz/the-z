@@ -34,6 +34,7 @@ import {
   Lightbulb,
   KeyRound,
   Film,
+  Gift,
   Download,
   Bell,
   ChevronDown,
@@ -70,6 +71,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/suggestions", label: "الاقتراحات", icon: Lightbulb },
       { href: "/starboard", label: "الستار بورد", icon: Star },
       { href: "/movies", label: "الأفلام", icon: Film },
+      { href: "/free-games", label: "الألعاب المجانية", icon: Gift },
       { href: "/downloader", label: "تحميل الفيديو", icon: Download },
       { href: "/leveling", label: "المستويات والخبرة", icon: Zap }
     ]

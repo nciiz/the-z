@@ -12,6 +12,7 @@ import { startMemberCounter } from "./memberCounter/memberCounterManager";
 import { scanScheduledMessages } from "./scheduledMessages/scheduledMessagesManager";
 import { registerReactionRoles } from "./reactionRoles/reactionRolesManager";
 import { scanIslamicDue } from "./islamicContent/islamicContentManager";
+import { FREE_GAMES_POLL_INTERVAL_MS, pollFreeGames } from "./freeGames/freeGamesManager";
 import { registerSuggestionComponents } from "./suggestions/suggestionManager";
 import { registerMovieComponents } from "./movies/moviesManager";
 import { flushAfkMentions } from "../utils/afkBatch";
@@ -41,6 +42,9 @@ export function registerAllModules(client: ExtendedClient) {
     });
     registerRecurring("scheduled-messages", 30_000, scanScheduledMessages);
     registerRecurring("islamic-due", 15_000, scanIslamicDue);
+    registerRecurring("free-games", FREE_GAMES_POLL_INTERVAL_MS, pollFreeGames, {
+      startDelayMs: 20_000
+    });
     registerRecurring("captcha-expiry", 30_000, () => expirePendingCaptchas(client));
     registerFlushHandler("afk", () => flushAfkMentions());
     registerFlushHandler("suggestion-votes", () => flushVotes());
