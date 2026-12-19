@@ -7,6 +7,7 @@
  * أما ملفات الخادم (page.tsx / actions.ts / البوت) فتستمر باستخدام `@thez/shared` كما هي.
  */
 export * from "./types/guildConfig";
+export * from "./types/botPresence";
 export * from "./types/backup";
 export * from "./utils/variables";
 export * from "./utils/leveling";

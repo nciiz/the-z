@@ -11,6 +11,7 @@ export * from "./models/Suggestion";
 export * from "./models/AnalyticsBucket";
 export * from "./models/StarboardEntry";
 export * from "./models/Heartbeat";
+export * from "./models/BotPresence";
 export * from "./models/Notification";
 export * from "./models/AfkUser";
 export * from "./models/JailUser";

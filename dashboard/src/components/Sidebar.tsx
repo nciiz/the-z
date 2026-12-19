@@ -38,6 +38,7 @@ import {
   Download,
   Bell,
   ChevronDown,
+  Radio,
 } from "lucide-react";
 
 interface NavItem {
@@ -108,6 +109,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/templates", label: "قوالب السيرفر", icon: LayoutTemplate },
       { href: "/commands", label: "إدارة الأوامر", icon: Settings },
       { href: "/advanced", label: "متقدم", icon: Settings },
+      { href: "/bot-presence", label: "نشاط البوت", icon: Radio },
       { href: "/health", label: "صحة السيرفر", icon: Activity },
       { href: "/access", label: "إدارة الوصول", icon: KeyRound }
     ]

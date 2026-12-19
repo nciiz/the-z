@@ -13,6 +13,10 @@ import { scanScheduledMessages } from "./scheduledMessages/scheduledMessagesMana
 import { registerReactionRoles } from "./reactionRoles/reactionRolesManager";
 import { scanIslamicDue } from "./islamicContent/islamicContentManager";
 import { FREE_GAMES_POLL_INTERVAL_MS, pollFreeGames } from "./freeGames/freeGamesManager";
+import {
+  BOT_PRESENCE_POLL_INTERVAL_MS,
+  pollBotPresence
+} from "./presence/presenceManager";
 import { registerSuggestionComponents } from "./suggestions/suggestionManager";
 import { registerMovieComponents } from "./movies/moviesManager";
 import { flushAfkMentions } from "../utils/afkBatch";
@@ -45,6 +49,14 @@ export function registerAllModules(client: ExtendedClient) {
     registerRecurring("free-games", FREE_GAMES_POLL_INTERVAL_MS, pollFreeGames, {
       startDelayMs: 20_000
     });
+    registerRecurring(
+      "bot-presence",
+      BOT_PRESENCE_POLL_INTERVAL_MS,
+      async (c) => {
+        await pollBotPresence(c);
+      },
+      { startDelayMs: BOT_PRESENCE_POLL_INTERVAL_MS }
+    );
     registerRecurring("captcha-expiry", 30_000, () => expirePendingCaptchas(client));
     registerFlushHandler("afk", () => flushAfkMentions());
     registerFlushHandler("suggestion-votes", () => flushVotes());
