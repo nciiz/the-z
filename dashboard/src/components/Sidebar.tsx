@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import {
   LayoutDashboard,
   Ticket,
@@ -37,7 +37,6 @@ import {
   Gift,
   Download,
   Bell,
-  ChevronDown,
   Radio,
 } from "lucide-react";
 
@@ -93,6 +92,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/automod", label: "الرقابة التلقائية", icon: Shield },
       { href: "/antinuke", label: "مكافحة الغزو", icon: ShieldAlert },
+      { href: "/actions", label: "الإجراءات", icon: Zap },
       { href: "/jail", label: "نظام السجن", icon: UserX },
       { href: "/captcha", label: "نظام التحقق", icon: Lock },
       { href: "/gifblock", label: "حظر GIFs", icon: Image },
@@ -120,62 +120,38 @@ export default function Sidebar({ guildId }: { guildId: string }) {
   const pathname = usePathname();
   const base = `/dashboard/${guildId}`;
   const [open, setOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-
-  const groups = useMemo(() => NAV_GROUPS, []);
-
-  const toggleGroup = (title: string) => {
-    setCollapsed((prev) => ({ ...prev, [title]: !prev[title] }));
-  };
+  const [query, setQuery] = useState("");
+  const term = query.trim();
+  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => i.label.includes(term)) }))
+    .filter((g) => g.items.length > 0);
 
   return (
     <>
-      <button
-        onClick={() => setOpen(!open)}
-        className="mb-3 flex w-full items-center justify-center gap-2 rounded-lg border border-[#393B30] bg-[#22241C] px-4 py-2.5 text-sm font-medium text-[#F4EFE2] lg:hidden"
-      >
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="btn-secondary mb-3 w-full lg:hidden">
         {open ? "إخفاء القائمة" : "القائمة"}
       </button>
-      <nav className={`card flex-col gap-1 ${open ? "flex" : "hidden lg:flex"}`}>
-        {groups.map((group, gi) => {
-          const isCollapsed = collapsed[group.title] ?? false;
-          const hasActive = group.items.some((i) => pathname === `${base}${i.href}`);
-          return (
-            <div key={group.title} className="flex flex-col gap-1">
-              {gi > 0 && <div className="my-1 border-t border-[#393B30]" />}
-              <button
-                onClick={() => toggleGroup(group.title)}
-                className={`flex items-center justify-between rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wide ${
-                  hasActive ? "text-[#F4EFE2]" : "text-[#B8B09D]"
-                }`}
-              >
-                <span>{group.title}</span>
-                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isCollapsed ? "-rotate-90" : ""}`} />
-              </button>
-              {!isCollapsed &&
-                group.items.map((item) => {
-                  const href = `${base}${item.href}`;
-                  const active = pathname === href;
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={href}
-                      onClick={() => setOpen(false)}
-                      className={`flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition-all duration-150 ${
-                        active
-                          ? "bg-[#315C43] text-white"
-                          : "text-[#B8B09D] hover:bg-[#22241C] hover:text-[#F4EFE2]"
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                      <span className="whitespace-nowrap">{item.label}</span>
-                    </Link>
-                  );
-                })}
-            </div>
-          );
-        })}
+      <nav className={`${open ? "block" : "hidden lg:block"} lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto`}>
+        <input className="input mb-4" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث عن إعداد" aria-label="ابحث في القائمة" />
+        {groups.length === 0 && <p className="px-3 text-sm text-[var(--text-muted)]">لا يوجد قسم بهذا الاسم</p>}
+        {groups.map((group) => (
+          <div key={group.title} className="mb-4">
+            <p className="px-3 pb-1 text-xs text-[var(--text-muted)]">{group.title}</p>
+            {group.items.map((item) => {
+              const href = `${base}${item.href}`;
+              const active = pathname === href;
+              const Icon = item.icon;
+              return (
+                <Link key={item.href} href={href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
+                  className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm ${active
+                    ? "bg-[var(--accent-primary)] text-white"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] hover:text-[var(--text-primary)]"}`}>
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
     </>
   );

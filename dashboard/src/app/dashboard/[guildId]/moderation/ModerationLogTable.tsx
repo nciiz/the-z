@@ -61,12 +61,12 @@ export function ModerationLogTable({ logs }: { logs: ModerationLogRow[] }) {
           placeholder="بحث بالآيدي أو السبب…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="flex-1 rounded-lg border border-[#393B30] bg-[#191B15] px-3 py-2 text-sm text-[#F4EFE2] placeholder-[#6B7280] outline-none focus:border-[#315C43]"
+          className="flex-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[#6B7280] outline-none focus:border-[var(--accent-primary)]"
         />
         <select
           value={action}
           onChange={(e) => setAction(e.target.value)}
-          className="rounded-lg border border-[#393B30] bg-[#191B15] px-3 py-2 text-sm text-[#F4EFE2] outline-none focus:border-[#315C43]"
+          className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent-primary)]"
         >
           <option value="all">كل الإجراءات</option>
           {Object.entries(ACTION_LABELS).map(([value, label]) => (
@@ -85,7 +85,7 @@ export function ModerationLogTable({ logs }: { logs: ModerationLogRow[] }) {
         <div className="overflow-x-auto">
           <table className="w-full text-right text-sm">
             <thead>
-              <tr className="border-b border-[#393B30] text-[#B8B09D]">
+              <tr className="border-b border-[var(--border-color)] text-[var(--text-secondary)]">
                 <th className="px-3 py-2 font-medium">الإجراء</th>
                 <th className="px-3 py-2 font-medium">العضو</th>
                 <th className="px-3 py-2 font-medium">بواسطة</th>
@@ -95,19 +95,19 @@ export function ModerationLogTable({ logs }: { logs: ModerationLogRow[] }) {
             </thead>
             <tbody>
               {filtered.map((l) => (
-                <tr key={l.id ?? `${l.userId}-${l.createdAt}`} className="border-b border-[#22241C] text-[#F4EFE2]">
+                <tr key={l.id ?? `${l.userId}-${l.createdAt}`} className="border-b border-[var(--bg-tertiary)] text-[var(--text-primary)]">
                   <td className="px-3 py-2">
-                    <span className="rounded-md bg-[#22241C] px-2 py-0.5 text-xs font-medium text-[#B8B09D]">
+                    <span className="rounded-md bg-[var(--bg-tertiary)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
                       {actionLabel(l.action)}
                     </span>
                   </td>
                   <td className="px-3 py-2 font-mono text-xs">{l.userId}</td>
                   <td className="px-3 py-2 font-mono text-xs">{l.moderatorId}</td>
-                  <td className="max-w-[260px] truncate px-3 py-2 text-xs text-[#B8B09D]">
+                  <td className="max-w-[260px] truncate px-3 py-2 text-xs text-[var(--text-secondary)]">
                     {l.durationMinutes ? `المدة: ${l.durationMinutes} دقيقة — ` : ""}
                     {l.reason}
                   </td>
-                  <td className="px-3 py-2 text-xs text-[#B8B09D]">
+                  <td className="px-3 py-2 text-xs text-[var(--text-secondary)]">
                     {new Date(l.createdAt).toLocaleString("ar-EG")}
                   </td>
                 </tr>

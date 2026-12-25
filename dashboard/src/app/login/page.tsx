@@ -22,8 +22,8 @@ export default async function LoginPage() {
           alt="شعار البوت"
           className="h-16 w-16 rounded-full object-cover shadow-lg ring-2 ring-[#315C43]/40"
         />
-        <h1 className="text-3xl font-bold text-[#F4EFE2]">تسجيل الدخول</h1>
-        <p className="max-w-md text-base text-[#B8B09D]">
+        <h1 className="text-3xl font-bold text-[var(--text-primary)]">تسجيل الدخول</h1>
+        <p className="max-w-md text-base text-[var(--text-secondary)]">
           جلسة الدخول انتهت أو فشل تجديدها — سجّل الدخول مجددًا للمتابعة
         </p>
       </div>

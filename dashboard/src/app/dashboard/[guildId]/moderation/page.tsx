@@ -31,8 +31,8 @@ export default async function ModerationPage({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-semibold text-[#F4EFE2]">سجل الإشراف</h2>
-          <p className="text-sm text-[#B8B09D]">
+          <h2 className="text-lg font-semibold text-[var(--text-primary)]">سجل الإشراف</h2>
+          <p className="text-sm text-[var(--text-secondary)]">
             آخر 100 إجراء من أوامر الإشراف والرقابة التلقائية في هذا السيرفر
           </p>
         </div>

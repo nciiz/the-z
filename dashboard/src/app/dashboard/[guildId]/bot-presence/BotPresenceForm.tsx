@@ -184,14 +184,14 @@ export default function BotPresenceForm({
           </div>
         )}
 
-        <div className="rounded-lg border border-[#393B30] bg-[#191B15] p-4">
-          <p className="mb-2 text-xs font-bold text-[#B8B09D]">معاينة مباشرة</p>
+        <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] p-4">
+          <p className="mb-2 text-xs font-bold text-[var(--text-secondary)]">معاينة مباشرة</p>
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#315C43] text-sm font-bold text-white">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] text-sm font-bold text-white">
               Z
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#F4EFE2]">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
                 <span>The Z</span>
                 <span
                   className="inline-block h-2.5 w-2.5 rounded-full"
@@ -199,7 +199,7 @@ export default function BotPresenceForm({
                 />
                 <span className="text-xs font-normal text-slate-400">{statusOption.label}</span>
               </div>
-              <div className="mt-1 flex items-center gap-2 text-xs text-[#B8B09D]">
+              <div className="mt-1 flex items-center gap-2 text-xs text-[var(--text-secondary)]">
                 <span>{previewText}</span>
               </div>
               {state.enabled && state.activityType === "streaming" && state.streamUrl && (
@@ -234,7 +234,7 @@ export default function BotPresenceForm({
           {feedback && (
             <span
               className={`flex items-center gap-1 text-sm font-medium ${
-                feedback.error ? "text-[#c77b69]" : "text-[#6f9a72]"
+                feedback.error ? "text-[#c77b69]" : "text-[var(--accent-secondary)]"
               }`}
             >
               {feedback.error ? <X size={16} /> : <Check size={16} />}

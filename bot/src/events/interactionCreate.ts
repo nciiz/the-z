@@ -47,6 +47,11 @@ const event: BotEvent = {
           return;
         }
 
+        if (override?.slashEnabled === false) {
+          await interaction.editReply({ content: "❌ هذا الأمر متاح بالبادئة النصية فقط." }).catch(() => null);
+          return;
+        }
+
         const permCheck = checkCommandPermission(
           override,
           interaction.member as GuildMember,
@@ -67,9 +72,8 @@ const event: BotEvent = {
           override
         );
         if (!cdCheck.allowed) {
-          await interaction.reply({
-            content: `⏳ هذا الأمر قيد البرودة — انتظر ${cdCheck.remainingSeconds} ثانية تقريبًا.`,
-            ephemeral: true
+          await interaction.editReply({
+            content: `⏳ هذا الأمر قيد البرودة — انتظر ${cdCheck.remainingSeconds} ثانية تقريبًا.`
           });
           return;
         }
@@ -127,6 +131,12 @@ const event: BotEvent = {
             content: "This command is disabled in this server.",
             ephemeral: true
           });
+          return;
+        }
+
+        const menuCheck = checkCommandPermission(override, interaction.member as GuildMember, interaction.channelId);
+        if (!menuCheck.allowed) {
+          await interaction.reply({ content: menuCheck.reason, ephemeral: true });
           return;
         }
 

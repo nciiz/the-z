@@ -3,11 +3,9 @@ import { getGuildConfig } from "../../utils/guildConfig";
 import { logError } from "../../utils/logger";
 
 const CHECK_INTERVAL_MS = 5 * 60 * 1000;
-const PRESENCE_THROTTLE_MS = 5 * 60 * 1000;
 
 /** قفل لكل سيرفر لمنع تداخل التحديثات المتزامنة */
 const pending = new Set<string>();
-const lastPresenceUpdate = new Map<string, number>();
 
 /**
  * يعيد تسمية الروم الصوتي المُحدد باسم سيرفر جديد حسب قالب memberCounter.format
@@ -27,8 +25,12 @@ export async function updateMemberCounter(client: ExtendedClient, guildId: strin
     if (!channel) channel = (await guild.channels.fetch(gConfig.memberCounter.channelId).catch(() => null)) ?? undefined;
     if (!channel || !channel.isVoiceBased()) return;
 
-    const online = guild.members.cache.filter((m) => m.presence?.status === "online").size;
-    const name = (gConfig.memberCounter.format || "الأعضاء: {count}")
+    // عدد تقريبي من ديسكورد بدل تتبع حضور كل عضو في الذاكرة
+    const format = gConfig.memberCounter.format || "الأعضاء: {count}";
+    const online = format.includes("{online}")
+      ? (await client.guilds.fetch({ guild: guildId, withCounts: true, force: true })).approximatePresenceCount ?? 0
+      : 0;
+    const name = format
       .replace("{count}", String(guild.memberCount))
       .replace("{online}", String(online))
       .slice(0, 100)
@@ -53,13 +55,4 @@ export function startMemberCounter(client: ExtendedClient): void {
 
   client.on("guildMemberAdd", (member) => updateMemberCounter(client, member.guild.id));
   client.on("guildMemberRemove", (member) => updateMemberCounter(client, member.guild.id));
-
-  client.on("presenceUpdate", (_old, presence) => {
-    if (!presence?.guild) return;
-    const now = Date.now();
-    const last = lastPresenceUpdate.get(presence.guild.id) ?? 0;
-    if (now - last < PRESENCE_THROTTLE_MS) return;
-    lastPresenceUpdate.set(presence.guild.id, now);
-    updateMemberCounter(client, presence.guild.id);
-  });
 }
