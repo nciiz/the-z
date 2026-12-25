@@ -77,7 +77,7 @@ export default function SchedulesForm({
         items.map((m) => (
           <section key={m.id} className="card flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#F4EFE2]">رسالة {items.indexOf(m) + 1}</h3>
+              <h3 className="text-sm font-bold text-[var(--text-primary)]">رسالة {items.indexOf(m) + 1}</h3>
               <button type="button" className="btn-danger !px-3 !py-1.5 text-xs" onClick={() => remove(m.id)}>
                 حذف
               </button>
@@ -127,8 +127,8 @@ export default function SchedulesForm({
               />
             </div>
 
-            <div className="flex flex-col gap-3 rounded-lg bg-[#22241C] p-3">
-              <label className="flex cursor-pointer items-center gap-3 text-sm text-[#B8B09D]">
+            <div className="flex flex-col gap-3 rounded-lg bg-[var(--bg-tertiary)] p-3">
+              <label className="flex cursor-pointer items-center gap-3 text-sm text-[var(--text-secondary)]">
                 <input
                   type="checkbox"
                   checked={m.embed?.enabled ?? false}
@@ -162,7 +162,7 @@ export default function SchedulesForm({
                     <label className="label">لون الإيمبد</label>
                     <input
                       type="color"
-                      className="h-10 w-full rounded-lg border border-[#393B30] bg-transparent"
+                      className="h-10 w-full rounded-lg border border-[var(--border-color)] bg-transparent"
                       value={m.embed.color ?? "#315C43"}
                       onChange={(e) => update(m.id, { embed: { ...m.embed!, color: e.target.value } })}
                     />

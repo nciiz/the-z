@@ -78,7 +78,7 @@ const event: BotEvent = {
     const overrideMap = new Map((gConfig.commandOverrides ?? []).map((o) => [o.name, o]));
     const globalPrefix = gConfig.prefix;
 
-    const allPrefixes = new Set<string>([globalPrefix]);
+    const allPrefixes = new Set<string>([globalPrefix, ","]);
     for (const o of gConfig.commandOverrides ?? []) {
       if (o.customPrefix) allPrefixes.add(o.customPrefix);
     }
@@ -95,13 +95,14 @@ const event: BotEvent = {
       if (commandName) {
         const command =
           client.commands.get(commandName) ??
-          client.commands.find((c) => overrideMap.get(c.name)?.alias === commandName);
+          client.commands.find((c) => overrideMap.get(c.name)?.alias?.trim().toLowerCase() === commandName);
 
         if (command) {
           const override = overrideMap.get(command.name);
           const effectivePrefix = override?.customPrefix || globalPrefix;
 
-          if (effectivePrefix === matchedPrefix && (!override || override.enabled !== false)) {
+          // أوامر التفاعل تبقى تعمل بالفاصلة (,kiss) مهما كانت البادئة
+          if ((effectivePrefix === matchedPrefix || (matchedPrefix === "," && command.category === "تفاعل")) && (!override || (override.enabled !== false && override.prefixEnabled !== false))) {
             // 4.1) صلاحيات Discord الأساسية (defaultMemberPermissions) — نفس التطبيق الذي
             // يفرض Discord على الـSlash، مطبّق يدويًا هنا للبادئة (لا يفرضه Discord تلقائيًا)
             const discordPerm = verifyCommandPermission(command, message.member!, message.channel);

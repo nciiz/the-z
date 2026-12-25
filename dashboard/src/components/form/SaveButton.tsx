@@ -27,7 +27,7 @@ export default function SaveButton({ onSave }: { onSave: () => Promise<void> | v
         {isPending ? <><LoaderCircle size={16} className="animate-spin" /> جاري الحفظ...</> : <><Save size={16} /> حفظ التغييرات</>}
       </button>
       {status === "success" && (
-        <span className="flex items-center gap-1 text-sm font-medium text-[#6f9a72]"><Check size={16} /> تم الحفظ بنجاح</span>
+        <span className="flex items-center gap-1 text-sm font-medium text-[var(--accent-secondary)]"><Check size={16} /> تم الحفظ بنجاح</span>
       )}
       {status === "error" && (
         <span className="flex items-center gap-1 text-sm font-medium text-[#c77b69]"><X size={16} /> حدث خطأ أثناء الحفظ</span>

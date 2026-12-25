@@ -129,7 +129,7 @@ export default function FreeGamesForm({
           {sendState.message && (
             <span
               className={`text-sm font-medium ${
-                sendState.error ? "text-[#c77b69]" : "text-[#6f9a72]"
+                sendState.error ? "text-[#c77b69]" : "text-[var(--accent-secondary)]"
               }`}
             >
               {sendState.message}

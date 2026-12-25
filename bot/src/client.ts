@@ -1,4 +1,4 @@
-import { Client, Collection, GatewayIntentBits, Partials, REST } from "discord.js";
+import { Client, Collection, GatewayIntentBits, Options, Partials, REST } from "discord.js";
 import { createCooldownStore, CooldownStore } from "@thez/shared";
 import { BotCommand } from "./types/command";
 import { BotContextMenu } from "./types/contextMenu";
@@ -36,9 +36,11 @@ export class ExtendedClient extends Client {
         GatewayIntentBits.GuildMessageReactions,
         GatewayIntentBits.MessageContent,
         GatewayIntentBits.GuildVoiceStates,
-        GatewayIntentBits.GuildModeration,
-        GatewayIntentBits.GuildPresences
+        GatewayIntentBits.GuildModeration
       ],
+      // حدود الكاش لتقليل استهلاك الذاكرة على الاستضافات الصغيرة
+      makeCache: Options.cacheWithLimits({ ...Options.DefaultMakeCacheSettings, MessageManager: 50, PresenceManager: 0 }),
+      sweepers: { ...Options.DefaultSweeperSettings, messages: { interval: 900, lifetime: 21600 } },
       partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.GuildMember],
       // Proxy للـ Gateway عبر Render (لتجاوز حظر IP)
       ws: proxyAgent ? { agent: proxyAgent } as any : undefined,

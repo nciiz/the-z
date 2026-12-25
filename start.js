@@ -50,7 +50,7 @@ function startDashboard() {
         ...process.env,
         PORT: String(PORT),
         ...(nextAuthUrl ? { NEXTAUTH_URL: nextAuthUrl } : {}),
-        NODE_OPTIONS: "--max-old-space-size=384"
+        NODE_OPTIONS: "--max-old-space-size=200"
       }
     });
     attachDashboardHandlers();
@@ -87,7 +87,7 @@ function startBot() {
   const bot = spawn("node", ["bot/dist/index.js"], {
     cwd: "/app",
     stdio: ["inherit", "pipe", "pipe"],
-    env: { ...process.env, NODE_OPTIONS: "--max-old-space-size=384" }
+    env: { ...process.env, NODE_OPTIONS: "--max-old-space-size=220" }
   });
 
   bot.stdout.on("data", (d) => {

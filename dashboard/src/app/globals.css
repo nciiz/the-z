@@ -4,25 +4,25 @@
 
 :root {
   /* Forest, walnut and warm ivory palette */
-  --bg-primary: #11130F;
-  --bg-secondary: #191B15;
-  --bg-tertiary: #22241C;
-  --bg-card: #1B1D17;
-  --border-color: #393B30;
-  --border-light: #494A3D;
+  --bg-primary: #15171c;
+  --bg-secondary: #1b1e24;
+  --bg-tertiary: #242831;
+  --bg-card: #1b1e24;
+  --border-color: #30343e;
+  --border-light: #414754;
   
   /* Text Colors */
-  --text-primary: #F4EFE2;
-  --text-secondary: #C5BDAA;
-  --text-muted: #938B78;
+  --text-primary: #e9ebf0;
+  --text-secondary: #b4bac6;
+  --text-muted: #878e9c;
   --text-inverted: #171912;
   
   /* Accent Colors - Vibrant Gradients */
-  --accent-primary: #5B8A63;
-  --accent-secondary: #86A477;
-  --accent-gradient: linear-gradient(135deg, #315C43 0%, #5B8A63 100%);
-  --accent-hover: #244A36;
-  --accent-glow: rgba(91, 138, 99, 0.26);
+  --accent-primary: #4263d6;
+  --accent-secondary: #8aa2f0;
+  --accent-gradient: #4263d6;
+  --accent-hover: #3653bd;
+  --accent-glow: rgba(66,99,214,.3);
   
   /* Status Colors */
   --success: #3BA55C;
@@ -31,8 +31,8 @@
   --warning-light: #FFC107;
   --error: #ED4245;
   --error-light: #F44336;
-  --info: #5B8A63;
-  --info-light: #86A477;
+  --info: #4263d6;
+  --info-light: #8aa2f0;
   
   /* Special Colors */
   --gold: #C2A66B;
@@ -54,23 +54,23 @@
 }
 
 .light {
-  --bg-primary: #F4EFE2;
-  --bg-secondary: #EAE3D2;
-  --bg-tertiary: #DED6C4;
-  --bg-card: #FBF8F0;
-  --border-color: #D1C8B5;
-  --border-light: #BDB39F;
+  --bg-primary: #f5f6f8;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #eceef2;
+  --bg-card: #ffffff;
+  --border-color: #dce0e7;
+  --border-light: #c3c9d4;
   
-  --text-primary: #24251D;
-  --text-secondary: #555345;
-  --text-muted: #777461;
+  --text-primary: #1a1e27;
+  --text-secondary: #4a5160;
+  --text-muted: #6d7483;
   --text-inverted: #F4EFE2;
   
-  --accent-primary: #315C43;
-  --accent-secondary: #5B8A63;
-  --accent-gradient: linear-gradient(135deg, #244A36 0%, #5B8A63 100%);
-  --accent-hover: #1B3D2B;
-  --accent-glow: rgba(49, 92, 67, 0.2);
+  --accent-primary: #3552c4;
+  --accent-secondary: #3552c4;
+  --accent-gradient: #3552c4;
+  --accent-hover: #2b44a8;
+  --accent-glow: rgba(53,82,196,.22);
   
   --success: #3BA55C;
   --success-light: #4CAF50;
@@ -78,8 +78,8 @@
   --warning-light: #FFC107;
   --error: #ED4245;
   --error-light: #F44336;
-  --info: #315C43;
-  --info-light: #5B8A63;
+  --info: #3552c4;
+  --info-light: #3552c4;
   
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.1);
   --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.15);
@@ -699,3 +699,15 @@ body {
   visibility: visible;
   transform: translateX(-50%) translateY(-4px);
 }
+
+/* نظام مكوّنات موحّد */
+.card,.dark .card,.light .card{border-radius:8px;box-shadow:none;padding:1.25rem}
+.dark .card:hover,.light .card:hover{border-color:var(--border-color)}
+.stat-card{border-radius:8px;box-shadow:none}
+.stat-card:hover{transform:none;box-shadow:none}
+.input,.dark .input,.light .input{border-width:1px;border-radius:6px;padding:.6rem .8rem;font-weight:400}
+.btn-primary,.btn-secondary,.btn-danger{border-radius:6px;box-shadow:none;padding:.55rem 1rem}
+.btn-primary:hover,.btn-secondary:hover,.btn-danger:hover{transform:none;box-shadow:none}
+.btn-primary{background:var(--accent-primary);color:#fff}
+.btn-primary:hover{background:var(--accent-hover)}
+:focus-visible{outline:2px solid var(--accent-secondary);outline-offset:2px}

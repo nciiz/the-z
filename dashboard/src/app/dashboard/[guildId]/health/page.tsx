@@ -71,7 +71,7 @@ export default async function HealthPage({ params }: { params: { guildId: string
             <span className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
               <StatusDot ok={s.ok} /> {s.label}
             </span>
-            <span className="text-xl font-bold text-[#F4EFE2]">{s.value}</span>
+            <span className="text-xl font-bold text-[var(--text-primary)]">{s.value}</span>
           </div>
         ))}
       </div>
@@ -85,7 +85,7 @@ export default async function HealthPage({ params }: { params: { guildId: string
                 `${deepL.characterCount.toLocaleString("ar")} من ${deepL.characterLimit.toLocaleString("ar")} حرف (${deepL.percent.toFixed(1)}%)`}
           </p>
         </div>
-        {deepL.status === "ok" && <div className="h-2 w-40 overflow-hidden rounded-full bg-[#393B30]">
+        {deepL.status === "ok" && <div className="h-2 w-40 overflow-hidden rounded-full bg-[var(--border-color)]">
           <div className={`h-full ${deepL.percent >= 90 ? "bg-[#ED4245]" : "bg-[#3BA55C]"}`} style={{ width: `${deepL.percent}%` }} />
         </div>}
       </section>
@@ -102,7 +102,7 @@ export default async function HealthPage({ params }: { params: { guildId: string
                   <span className={`mt-1 inline-block h-2 w-2 shrink-0 rounded-full ${issue.severity === "error" ? "bg-[#ED4245]" : "bg-[#FAA61A]"}`} />
                   <div>
                     <span className="text-slate-400">[{issue.area}] </span>
-                    <span className="text-[#F4EFE2]">{issue.message}</span>
+                    <span className="text-[var(--text-primary)]">{issue.message}</span>
                   </div>
                 </div>
               ))}

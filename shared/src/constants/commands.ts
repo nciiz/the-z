@@ -10,13 +10,26 @@ export interface CommandMeta {
     | "رولات"
     | "أدوات"
     | "قوائم سياق"
-    | "إسلاميات";
+    | "إسلاميات"
+    | "تفاعل";
   descriptionAr: string;
   /** نوع الأمر: /slash (افتراضي) أو قائمة سياق (زر الفأرة الأيمن) */
   type?: "slash" | "context-menu";
 }
 
 export const DEFAULT_COMMANDS: CommandMeta[] = [
+  { name: "jail", category: "إشراف", descriptionAr: "سجن عضو (,jail)" },
+  { name: "unjail", category: "إشراف", descriptionAr: "فك سجن عضو (,unjail)" },
+  { name: "hug", category: "تفاعل", descriptionAr: "احضن عضو" },
+  { name: "kiss", category: "تفاعل", descriptionAr: "بوسة لعضو" },
+  { name: "slap", category: "تفاعل", descriptionAr: "كف لعضو" },
+  { name: "pat", category: "تفاعل", descriptionAr: "طبطبة على عضو" },
+  { name: "poke", category: "تفاعل", descriptionAr: "نكز عضو" },
+  { name: "cuddle", category: "تفاعل", descriptionAr: "عناق لعضو" },
+  { name: "punch", category: "تفاعل", descriptionAr: "بوكس لعضو" },
+  { name: "highfive", category: "تفاعل", descriptionAr: "كفك مع عضو" },
+  { name: "wave", category: "تفاعل", descriptionAr: "لوّح لعضو" },
+  { name: "tickle", category: "تفاعل", descriptionAr: "دغدغة عضو" },
   { name: "ping", category: "عام", descriptionAr: "عرض زمن استجابة البوت" },
   { name: "help", category: "عام", descriptionAr: "عرض قائمة الأوامر" },
   { name: "serverinfo", category: "عام", descriptionAr: "معلومات السيرفر" },
@@ -31,7 +44,6 @@ export const DEFAULT_COMMANDS: CommandMeta[] = [
 
   { name: "gif", category: "أدوات", descriptionAr: "تحويل فيديو أو صورة إلى GIF (يعمل في الخاص)" },
   { name: "dw", category: "أدوات", descriptionAr: "رابط صفحة تحميل الفيديو (يعمل في الخاص)" },
-  { name: "game", category: "أدوات", descriptionAr: "عرض مركز الألعاب" },
 
   { name: "ban", category: "إشراف", descriptionAr: "حظر عضو" },
   { name: "unban", category: "إشراف", descriptionAr: "فك حظر عضو" },

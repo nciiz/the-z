@@ -23,7 +23,9 @@ const CATEGORY_ORDER: CommandMeta["category"][] = [
   "مستويات",
   "رولات",
   "أدوات",
-  "قوائم سياق"
+  "قوائم سياق",
+  "إسلاميات",
+  "تفاعل"
 ];
 
 const TEXT_CHANNEL_TYPES = [0, 5];
@@ -276,6 +278,26 @@ export default function CommandsForm({
                         onChange={(v) => updateCommand(cmd.name, { deniedChannelIds: v })}
                         emptyText="لا توجد رومات"
                       />
+                    </div>
+
+                    {cmd.type !== "context-menu" && (
+                      <div className="flex flex-wrap gap-6">
+                        <Toggle checked={cmd.slashEnabled !== false} onChange={(v) => updateCommand(cmd.name, { slashEnabled: v })} label="يعمل بأمر السلاش /" />
+                        <Toggle checked={cmd.prefixEnabled !== false} onChange={(v) => updateCommand(cmd.name, { prefixEnabled: v })} label="يعمل بالبادئة النصية" />
+                      </div>
+                    )}
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {([["allowedUserIds", "أعضاء مسموحين (آيدي)"], ["deniedUserIds", "أعضاء ممنوعين (آيدي)"]] as const).map(([key, label]) => (
+                        <div key={key}>
+                          <label className="label">{label}</label>
+                          <textarea
+                            className="input" rows={2} dir="ltr" placeholder="كل آيدي بسطر"
+                            defaultValue={(cmd[key] ?? []).join("\n")}
+                            onChange={(e) => updateCommand(cmd.name, { [key]: e.target.value.match(/\d{17,20}/g) ?? [] })}
+                          />
+                        </div>
+                      ))}
                     </div>
 
                     <div className="flex flex-col gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">

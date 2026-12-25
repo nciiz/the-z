@@ -239,7 +239,7 @@ export default function RolesForm({
                           title={`#${hex}`}
                           className={`relative h-9 w-9 rounded-md border-2 transition ${
                             selected
-                              ? "scale-110 border-[#315C43] shadow-md"
+                              ? "scale-110 border-[var(--accent-primary)] shadow-md"
                               : "border-black/20 hover:scale-105 dark:border-white/20"
                           }`}
                           style={{ backgroundColor: `#${hex}` }}
