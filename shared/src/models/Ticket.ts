@@ -20,6 +20,8 @@ export interface ITicket {
   closedReason?: string;
   rating?: number;
   ratedAt?: Date;
+  ratingMax?: number;
+  ratingComment?: string;
   createdAt: Date;
   closedAt?: Date;
 }

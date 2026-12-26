@@ -22,9 +22,10 @@ export async function saveTicketsConfig(guildId: string, data: IGuildConfig["tic
     data = { ...data, maxOpenPerUser: Math.max(1, Math.min(25, Math.floor(Number(data.maxOpenPerUser) || 1))) };
     await ensureDb();
 
+    const previous = await GuildConfig.findOne({ guildId }).lean();
     await GuildConfig.findOneAndUpdate(
       { guildId },
-      { $set: { tickets: data } },
+      { $set: { tickets: { ...data, rating: previous?.tickets?.rating } } },
       { upsert: true }
     );
 

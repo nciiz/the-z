@@ -20,7 +20,7 @@ import {
   TextInputStyle
 } from "discord.js";
 import { ExportReturnType, createTranscript } from "discord-html-transcripts";
-import { GuildConfig, IGuildConfig, ITicketCategory, Ticket, VariableContext, applyVariables, createNotification } from "@thez/shared";
+import { DEFAULT_TICKET_RATING, GuildConfig, IGuildConfig, ITicketCategory, Ticket, VariableContext, applyVariables, createNotification } from "@thez/shared";
 import { ExtendedClient } from "../../client";
 import { config } from "../../config";
 import { ComponentRouter } from "../../handlers/componentRouter";
@@ -534,24 +534,75 @@ async function handleTicketCloseModal(interaction: ModalSubmitInteraction, clien
   await closeTicket(channel as TextChannel, member.id, client, reason);
 }
 
-async function handleTicketRating(interaction: ButtonInteraction): Promise<void> {
+async function ratingSettings(client: ExtendedClient, guildId: string) {
+  const config = await getGuildConfig(client, guildId);
+  return { ...DEFAULT_TICKET_RATING, ...config.tickets.rating };
+}
+
+const fill = (text: string, number: number, server: string) =>
+  text.replace(/\{number\}/g, String(number)).replace(/\{server\}/g, server);
+
+async function handleTicketRating(interaction: ButtonInteraction, client: ExtendedClient): Promise<void> {
   const [, , channelId, scoreRaw] = interaction.customId.split("_");
-  const score = Number(scoreRaw);
-  if (!/^\d{17,20}$/.test(channelId ?? "") || !Number.isInteger(score) || score < 1 || score > 5) return;
   const ticket = await Ticket.findOne({ channelId, status: "closed" });
-  if (!ticket || ticket.ownerId !== interaction.user.id) {
-    await interaction.reply({ content: "هذا التقييم غير متاح لحسابك.", ephemeral: true });
+  if (!ticket || ticket.ownerId !== interaction.user.id || ticket.rating !== undefined) {
+    await interaction.reply({ content: "هذا التقييم غير متاح أو تم تسجيله مسبقاً", ephemeral: true });
     return;
   }
-  if (ticket.rating !== undefined) {
-    await interaction.reply({ content: "تم تسجيل تقييم لهذه التذكرة مسبقًا.", ephemeral: true });
+  if ((await ratingSettings(client, ticket.guildId)).askComment) {
+    const input = new TextInputBuilder().setCustomId("comment").setLabel("ملاحظتك (اختياري)")
+      .setStyle(TextInputStyle.Paragraph).setRequired(false).setMaxLength(1000);
+    await interaction.showModal(new ModalBuilder().setCustomId(`ticket_feedback_${channelId}_${scoreRaw}`)
+      .setTitle("تقييم الدعم").addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input)));
     return;
   }
+  await saveRating(interaction, client, channelId, Number(scoreRaw));
+}
+
+async function handleTicketFeedback(interaction: ModalSubmitInteraction, client: ExtendedClient): Promise<void> {
+  const [, , channelId, scoreRaw] = interaction.customId.split("_");
+  await saveRating(interaction, client, channelId, Number(scoreRaw), interaction.fields.getTextInputValue("comment").trim());
+}
+
+async function saveRating(
+  interaction: ButtonInteraction | ModalSubmitInteraction,
+  client: ExtendedClient,
+  channelId: string,
+  score: number,
+  comment?: string
+): Promise<void> {
+  const ticket = await Ticket.findOne({ channelId, status: "closed" });
+  if (!ticket || ticket.ownerId !== interaction.user.id || ticket.rating !== undefined || !(score >= 1 && score <= 5)) {
+    await interaction.reply({ content: "هذا التقييم غير متاح أو تم تسجيله مسبقاً", ephemeral: true });
+    return;
+  }
+  const settings = await ratingSettings(client, ticket.guildId);
+  const max = ticket.ratingMax ?? 5;
   ticket.rating = score;
   ticket.ratedAt = new Date();
+  ticket.ratingComment = comment || undefined;
   await ticket.save();
-  await createNotification(ticket.guildId, "ticket", `تقييم جديد للتذكرة #${ticket.number}`, `التقييم: ${score} من 5.`).catch(() => null);
-  await interaction.update({ content: `تم تسجيل تقييمك: ${score} من 5. شكرًا لملاحظتك.`, components: [] });
+
+  const done = { content: settings.thanks, embeds: [], components: [] };
+  if (interaction.isButton()) await interaction.update(done);
+  else if (interaction.isFromMessage()) await interaction.update(done);
+
+  await createNotification(ticket.guildId, "ticket", `تقييم جديد للتذكرة #${ticket.number}`, `التقييم: ${score} من ${max}`).catch(() => null);
+  if (!settings.channelId) return;
+  const channel = await client.channels.fetch(settings.channelId).catch(() => null);
+  // لا نرسل إلا داخل نفس السيرفر
+  if (!channel || channel.type !== ChannelType.GuildText || channel.guild.id !== ticket.guildId) return;
+  const embed = new EmbedBuilder()
+    .setColor(settings.color as `#${string}`)
+    .setTitle(`تقييم التذكرة #${ticket.number}`)
+    .addFields(
+      { name: "صاحب التذكرة", value: `<@${ticket.ownerId}>`, inline: true },
+      { name: "المستلم", value: ticket.claimedBy ? `<@${ticket.claimedBy}>` : "لم تُستلم", inline: true },
+      { name: "التقييم", value: `${score} من ${max}`, inline: true },
+      ...(ticket.ratingComment ? [{ name: "الملاحظة", value: ticket.ratingComment }] : [])
+    )
+    .setTimestamp();
+  await channel.send({ embeds: [embed] }).catch((err) => logError("ticket-rating", err));
 }
 
 /**
@@ -639,15 +690,25 @@ export async function closeTicket(
     return { success: false, reason: "تعذر حفظ نسخة المحادثة" };
   }
 
-  const ratingRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
-    ...[1, 2, 3, 4, 5].map((score) => new ButtonBuilder()
-      .setCustomId(`ticket_rate_${ticket.channelId}_${score}`)
-      .setLabel(String(score))
-      .setStyle(score <= 2 ? ButtonStyle.Secondary : ButtonStyle.Success))
-  );
-  await client.users.fetch(ticket.ownerId)
-    .then((user) => user.send({ content: `أُغلقت تذكرتك رقم ${ticket.number}. قيّم تجربتك من 1 إلى 5:`, components: [ratingRow] }))
-    .catch(() => null);
+  const rating = await ratingSettings(client, channel.guild.id);
+  if (rating.enabled) {
+    const labels = rating.labels.slice(0, 5);
+    ticket.ratingMax = labels.length;
+    await ticket.save();
+    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+      ...labels.map((label, i) => new ButtonBuilder()
+        .setCustomId(`ticket_rate_${ticket.channelId}_${i + 1}`)
+        .setLabel(label)
+        .setStyle(ButtonStyle.Secondary))
+    );
+    const embed = new EmbedBuilder()
+      .setColor(rating.color as `#${string}`)
+      .setTitle(fill(rating.title, ticket.number, channel.guild.name))
+      .setDescription(fill(rating.message, ticket.number, channel.guild.name));
+    await client.users.fetch(ticket.ownerId)
+      .then((user) => user.send({ embeds: [embed], components: [row] }))
+      .catch(() => null);
+  }
 
   setTimeout(() => {
     channel.delete().catch(() => {});
@@ -747,6 +808,7 @@ export function registerTicketComponents(router: ComponentRouter): void {
   router.registerButton("ticket_rate_", handleTicketRating);
   router.registerModal("ticket_close_reason", handleTicketCloseModal);
   router.registerModal("ticket_modal_", handleTicketModalSubmit);
+  router.registerModal("ticket_feedback_", handleTicketFeedback);
 }
 
 /** فحص دوري: طلبات الإغلاق من لوحة التحكم والإغلاق التلقائي للتذاكر الخاملة */

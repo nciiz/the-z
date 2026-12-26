@@ -243,6 +243,7 @@ export interface IGuildConfig {
     autoCloseHours?: number;
     /** السماح لصاحب التذكرة بإغلاقها */
     allowOwnerClose?: boolean;
+    rating?: ITicketRating;
     categories: ITicketCategory[];
   };
 
@@ -823,3 +824,25 @@ export function createDefaultGuildConfig(guildId: string): IGuildConfig {
     updatedAt: now
   };
 }
+
+export interface ITicketRating {
+  enabled: boolean;
+  channelId: string;
+  title: string;
+  message: string;
+  thanks: string;
+  color: string;
+  labels: string[];
+  askComment: boolean;
+}
+
+export const DEFAULT_TICKET_RATING: ITicketRating = {
+  enabled: true,
+  channelId: "",
+  title: "تقييم الدعم",
+  message: "أُغلقت تذكرتك رقم {number} في {server}، كيف كانت تجربتك؟",
+  thanks: "تم تسجيل تقييمك، شكراً لك",
+  color: "#4263d6",
+  labels: ["1", "2", "3", "4", "5"],
+  askComment: false
+};
