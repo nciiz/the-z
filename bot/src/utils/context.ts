@@ -89,7 +89,9 @@ export function buildPrefixContext(
     args,
     reply: async (options) => {
       // BaseMessageOptions ⊆ MessageReplyOptions — الإرسال آمن
-      return message.reply(options as MessageReplyOptions);
+      // failIfNotExists: الرد يصل حتى لو حُذفت رسالة الأمر (مثل clear)
+      const payload = typeof options === "string" ? { content: options } : options;
+      return message.reply({ ...(payload as MessageReplyOptions), failIfNotExists: false });
     },
     getString: (name) => {
       const index = specs.findIndex((s) => s.name === name);

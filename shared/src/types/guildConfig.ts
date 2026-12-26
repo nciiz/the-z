@@ -51,6 +51,10 @@ export interface ICommandOverride {
   alias?: string;
   /** بادئة مخصصة لهذا الأمر (مثل `,` أو `.`) — تتجاوز البادئة العامة للسيرفر */
   customPrefix?: string;
+  /** حذف رسالة تأكيد الأمر تلقائياً (مفعّل ما لم يساوِ false) */
+  autoDelete?: boolean;
+  /** مدة الحذف بالثواني — إن لم تُحدد تُستعمل المدة العامة للسيرفر */
+  autoDeleteSeconds?: number;
   /** مدة البرودة الخاصة بهذا الأمر بالثواني (تتجاوز cooldownSeconds العام للأمر إن وُجد) */
   cooldownSeconds?: number;
   slashEnabled: boolean;

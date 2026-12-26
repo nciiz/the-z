@@ -1,8 +1,8 @@
+import { confirmCommand } from "../../utils/autoDeleteReply";
 import { EmbedBuilder, PermissionFlagsBits } from "discord.js";
 import { BotCommand } from "../../types/command";
 import { sendLog } from "../../modules/logging/logger";
 import { replyWithAutoDelete } from "../../utils/replyWithAutoDelete";
-import { scheduleAutoDelete } from "../../utils/autoDeleteReply";
 import { recordModerationLog } from "../../modules/moderation/auditLog";
 
 const command: BotCommand = {
@@ -81,7 +81,7 @@ const command: BotCommand = {
     const nowUnixBan = Math.floor(Date.now() / 1000);
     const embed = new EmbedBuilder()
       .setColor(0xed4245)
-      .setTitle("تم حظر عضو")
+      .setTitle("✅ تم حظر عضو")
       .addFields(
         { name: "العضو", value: `${user.tag} <@${user.id}> (\`${user.id}\`)` },
         { name: "المنفذ", value: `${ctx.user.tag} <@${ctx.user.id}>` },
@@ -94,8 +94,8 @@ const command: BotCommand = {
       .setTimestamp();
 
     const reply = await ctx.reply({ embeds: [embed] });
+    await confirmCommand(ctx, reply, "ban");
 
-    await scheduleAutoDelete(reply, ctx.guild.id);
 
     await sendLog(ctx.client, ctx.guild.id, "moderation", embed, undefined, {
       executorId: ctx.user.id,

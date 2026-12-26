@@ -1,3 +1,4 @@
+import { confirmCommand } from "../../utils/autoDeleteReply";
 import { EmbedBuilder, PermissionFlagsBits } from "discord.js";
 import { BotCommand } from "../../types/command";
 import { sendLog } from "../../modules/logging/logger";
@@ -65,7 +66,7 @@ const command: BotCommand = {
     const nowUnixMute = Math.floor(Date.now() / 1000);
     const embed = new EmbedBuilder()
       .setColor(0xed4245)
-      .setTitle("تم كتم عضو")
+      .setTitle("✅ تم كتم عضو")
       .addFields(
         { name: "العضو", value: `${target.user.tag} <@${target.id}> (\`${target.id}\`)` },
         { name: "المدة", value: `${duration} دقيقة` },
@@ -77,7 +78,8 @@ const command: BotCommand = {
       .setFooter({ text: `Target: ${target.id} | Executor: ${ctx.user.id}` })
       .setTimestamp();
 
-    await ctx.reply({ embeds: [embed] });
+    const reply = await ctx.reply({ embeds: [embed] });
+    await confirmCommand(ctx, reply, "mute");
     await recordModerationLog({
       guildId: ctx.guild.id,
       userId: target.id,

@@ -1,30 +1,27 @@
 import { GuildConfig } from "@thez/shared";
-
-/** أي رسالة يمكن حذفها (Message أو رد Interaction وهمي) */
-type Deletable = { delete: (options?: any) => Promise<unknown> } | null | undefined;
+import { CommandContext } from "../types/command";
 
 /**
- * يجدول حذف رسالة التأكيد تلقائياً بعد autoDeleteConfirmation ثانية من
- * إعدادات السيرفر (الافتراضي 3). رسالة واحدة لكل الأوامر — لا تكرار.
+ * بعد نجاح الأمر: يضع ✅ على رسالة الأمر (البادئة) ويجدول حذف رسالة التأكيد
+ * حسب إعدادات الأمر في لوحة التحكم، وإلا المدة العامة للسيرفر (الافتراضي 3).
  */
-export async function scheduleAutoDelete(reply: Deletable, guildId: string): Promise<void> {
+export async function confirmCommand(
+  ctx: CommandContext,
+  reply: { delete: () => Promise<unknown> } | undefined,
+  commandName: string
+): Promise<void> {
+  ctx.message?.react("✅").catch(() => null);
   if (!reply) return;
 
-  let autoDeleteSeconds = 3;
+  let seconds = 3;
   try {
-    const config = await GuildConfig.findOne({ guildId });
-    autoDeleteSeconds = config?.moderation?.autoDeleteConfirmation ?? 3;
+    const config = await GuildConfig.findOne({ guildId: ctx.guild.id });
+    const override = config?.commandOverrides?.find((c: { name: string }) => c.name === commandName);
+    if (override?.autoDelete === false) return;
+    seconds = override?.autoDeleteSeconds ?? config?.moderation?.autoDeleteConfirmation ?? 3;
   } catch {
-    // لا نكسر تنفيذ الأمر إن فشل الجلب — نستعمل الافتراضي
+    // فشل جلب الإعدادات لا يكسر الأمر
   }
-
-  if (autoDeleteSeconds <= 0) return;
-
-  setTimeout(async () => {
-    try {
-      await reply.delete();
-    } catch {
-      // تجاهل إذا كانت الرسالة محذوفة بالفعل
-    }
-  }, autoDeleteSeconds * 1000);
+  if (seconds <= 0) return;
+  setTimeout(() => void reply.delete().catch(() => null), seconds * 1000);
 }

@@ -1,3 +1,4 @@
+import { confirmCommand } from "../../utils/autoDeleteReply";
 import { EmbedBuilder, PermissionFlagsBits } from "discord.js";
 import { BotCommand } from "../../types/command";
 import { sendLog } from "../../modules/logging/logger";
@@ -60,13 +61,14 @@ const command: BotCommand = {
 
     const embed = new EmbedBuilder()
       .setColor(0x57f287)
-      .setTitle("تم فك الكتم عن عضو")
+      .setTitle("✅ تم فك الكتم عن عضو")
       .addFields(
         { name: "العضو", value: `${target.user.tag} (${target.id})` },
         { name: "بواسطة", value: ctx.user.tag }
       );
 
-    await ctx.reply({ embeds: [embed] });
+    const reply = await ctx.reply({ embeds: [embed] });
+    await confirmCommand(ctx, reply, "unmute");
     await recordModerationLog({
       guildId: ctx.guild.id,
       userId: target.id,

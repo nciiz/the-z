@@ -1,3 +1,4 @@
+import { confirmCommand } from "../../utils/autoDeleteReply";
 import { BaseGuildTextChannel, EmbedBuilder, PermissionFlagsBits, ThreadChannel } from "discord.js";
 import { BotCommand } from "../../types/command";
 import { sendLog } from "../../modules/logging/logger";
@@ -44,13 +45,14 @@ const command: BotCommand = {
 
     const embed = new EmbedBuilder()
       .setColor(0x57f287)
-      .setTitle("تم فتح الروم")
+      .setTitle("✅ تم فتح الروم")
       .addFields(
         { name: "الروم", value: `${selected}` },
         { name: "بواسطة", value: ctx.user.tag }
       );
 
-    await ctx.reply({ embeds: [embed] });
+    const reply = await ctx.reply({ embeds: [embed] });
+    await confirmCommand(ctx, reply, "unlock");
     await recordModerationLog({
       guildId: ctx.guild.id,
       userId: ctx.user.id,

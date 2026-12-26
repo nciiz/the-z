@@ -280,6 +280,24 @@ export default function CommandsForm({
                       />
                     </div>
 
+                    {["lock","unlock","slowmode","clear","ban","kick","warn","mute","unmute","unban"].includes(cmd.name) && (
+                      <div className="flex flex-wrap items-center gap-4">
+                        <Toggle checked={cmd.autoDelete !== false} onChange={(v) => updateCommand(cmd.name, { autoDelete: v })} label="حذف رسالة التأكيد تلقائياً" />
+                        {cmd.autoDelete !== false && (
+                          <label className="flex items-center gap-2 text-sm">
+                            بعد
+                            <input
+                              type="number" min={1} max={300} className="input !w-24"
+                              placeholder={String(moderationSettings.autoDeleteConfirmation)}
+                              value={cmd.autoDeleteSeconds ?? ""}
+                              onChange={(e) => updateCommand(cmd.name, { autoDeleteSeconds: e.target.value ? Math.min(Math.max(Number(e.target.value), 1), 300) : undefined })}
+                            />
+                            ثانية
+                          </label>
+                        )}
+                      </div>
+                    )}
+
                     {cmd.type !== "context-menu" && (
                       <div className="flex flex-wrap gap-6">
                         <Toggle checked={cmd.slashEnabled !== false} onChange={(v) => updateCommand(cmd.name, { slashEnabled: v })} label="يعمل بأمر السلاش /" />

@@ -1,8 +1,8 @@
+import { confirmCommand } from "../../utils/autoDeleteReply";
 import { EmbedBuilder, PermissionFlagsBits } from "discord.js";
 import { BotCommand } from "../../types/command";
 import { sendLog } from "../../modules/logging/logger";
 import { replyWithAutoDelete } from "../../utils/replyWithAutoDelete";
-import { scheduleAutoDelete } from "../../utils/autoDeleteReply";
 import { recordModerationLog } from "../../modules/moderation/auditLog";
 
 const command: BotCommand = {
@@ -57,7 +57,7 @@ const command: BotCommand = {
     const nowUnixKick = Math.floor(Date.now() / 1000);
     const embed = new EmbedBuilder()
       .setColor(0xed4245)
-      .setTitle("تم طرد عضو")
+      .setTitle("✅ تم طرد عضو")
       .addFields(
         { name: "العضو", value: `${target.user.tag} <@${target.id}> (\`${target.id}\`)` },
         { name: "المنفذ", value: `${ctx.user.tag} <@${ctx.user.id}>` },
@@ -69,8 +69,8 @@ const command: BotCommand = {
       .setTimestamp();
 
     const reply = await ctx.reply({ embeds: [embed] });
+    await confirmCommand(ctx, reply, "kick");
 
-    await scheduleAutoDelete(reply, ctx.guild.id);
 
     await recordModerationLog({
       guildId: ctx.guild.id,

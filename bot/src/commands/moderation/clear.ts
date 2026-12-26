@@ -1,7 +1,7 @@
+import { confirmCommand } from "../../utils/autoDeleteReply";
 import { EmbedBuilder, PermissionFlagsBits, TextChannel } from "discord.js";
 import { BotCommand } from "../../types/command";
 import { sendLog } from "../../modules/logging/logger";
-import { scheduleAutoDelete } from "../../utils/autoDeleteReply";
 import { recordModerationLog } from "../../modules/moderation/auditLog";
 
 const command: BotCommand = {
@@ -42,7 +42,7 @@ const command: BotCommand = {
 
     const embed = new EmbedBuilder()
       .setColor(0x57f287)
-      .setTitle("تم حذف الرسائل")
+      .setTitle("✅ تم حذف الرسائل")
       .addFields(
         { name: "العدد", value: `${deletedCount}` },
         { name: "الروم", value: `${ctx.channel}` },
@@ -50,6 +50,7 @@ const command: BotCommand = {
       );
 
     const reply = await ctx.reply({ embeds: [embed] });
+    await confirmCommand(ctx, reply, "clear");
     await recordModerationLog({
       guildId: ctx.guild.id,
       userId: ctx.user.id,
@@ -68,7 +69,6 @@ const command: BotCommand = {
       details: { count: deletedCount }
     });
 
-    await scheduleAutoDelete(reply, ctx.guild.id);
   }
 };
 

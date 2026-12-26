@@ -1,3 +1,4 @@
+import { confirmCommand } from "../../utils/autoDeleteReply";
 import { BaseGuildTextChannel, EmbedBuilder, PermissionFlagsBits } from "discord.js";
 import { BotCommand } from "../../types/command";
 import { sendLog } from "../../modules/logging/logger";
@@ -40,14 +41,15 @@ const command: BotCommand = {
 
     const embed = new EmbedBuilder()
       .setColor(0x57f287)
-      .setTitle("تم تحديث وضع البطيء")
+      .setTitle("✅ تم تحديث وضع البطيء")
       .addFields(
         { name: "الروم", value: `${ctx.channel}` },
         { name: "المدة", value: seconds === 0 ? "معطّل" : `${seconds} ثانية` },
         { name: "بواسطة", value: ctx.user.tag }
       );
 
-    await ctx.reply({ embeds: [embed] });
+    const reply = await ctx.reply({ embeds: [embed] });
+    await confirmCommand(ctx, reply, "slowmode");
     await recordModerationLog({
       guildId: ctx.guild.id,
       userId: ctx.user.id,
