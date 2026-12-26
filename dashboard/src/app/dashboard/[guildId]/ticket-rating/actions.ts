@@ -19,12 +19,15 @@ export async function saveRatingSettings(guildId: string, _prev: Result, form: F
   if (!/^#[0-9a-f]{6}$/i.test(color)) return { ok: false, message: "لون غير صحيح" };
   if (![2, 3, 4, 5].includes(count)) return { ok: false, message: "عدد الأزرار من 2 إلى 5" };
 
+  const image = text("image", 900_000);
+  if (image && !/^(https:\/\/|data:image\/)/.test(image)) return { ok: false, message: "رابط الصورة يجب أن يبدأ بـ https" };
+
   const config = await GuildConfig.findOne({ guildId }).lean();
   if (!config?.tickets) return { ok: false, message: "احفظ إعدادات التذاكر أولاً" };
   const rating = {
     enabled: form.get("enabled") === "on",
     askComment: form.get("askComment") === "on",
-    channelId, color, labels,
+    channelId, color, labels, image,
     title: text("title", 250) || DEFAULT_TICKET_RATING.title,
     message: text("message", 2000) || DEFAULT_TICKET_RATING.message,
     thanks: text("thanks", 1000) || DEFAULT_TICKET_RATING.thanks

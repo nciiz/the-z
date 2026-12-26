@@ -16,6 +16,10 @@
     "./models": {
       "types": "./dist/models.d.ts",
       "default": "./dist/models.js"
+    },
+    "./imageLayout": {
+      "types": "./dist/utils/imageLayout.d.ts",
+      "default": "./dist/utils/imageLayout.js"
     }
   },
   "scripts": {

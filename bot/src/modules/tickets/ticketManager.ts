@@ -1,5 +1,6 @@
 import {
   ActionRowBuilder,
+  AttachmentBuilder,
   ButtonBuilder,
   ButtonInteraction,
   ButtonStyle,
@@ -583,7 +584,7 @@ async function saveRating(
   ticket.ratingComment = comment || undefined;
   await ticket.save();
 
-  const done = { content: settings.thanks, embeds: [], components: [] };
+  const done = { content: settings.thanks, embeds: [], components: [], attachments: [] };
   if (interaction.isButton()) await interaction.update(done);
   else if (interaction.isFromMessage()) await interaction.update(done);
 
@@ -705,8 +706,16 @@ export async function closeTicket(
       .setColor(rating.color as `#${string}`)
       .setTitle(fill(rating.title, ticket.number, channel.guild.name))
       .setDescription(fill(rating.message, ticket.number, channel.guild.name));
+    const files: AttachmentBuilder[] = [];
+    const data = /^data:image\/(\w+);base64,(.+)$/.exec(rating.image ?? "");
+    if (data) {
+      files.push(new AttachmentBuilder(Buffer.from(data[2], "base64"), { name: `rating.${data[1]}` }));
+      embed.setImage(`attachment://rating.${data[1]}`);
+    } else if (rating.image?.startsWith("https://")) {
+      embed.setImage(rating.image);
+    }
     await client.users.fetch(ticket.ownerId)
-      .then((user) => user.send({ embeds: [embed], components: [row] }))
+      .then((user) => user.send({ embeds: [embed], components: [row], files }))
       .catch(() => null);
   }
 

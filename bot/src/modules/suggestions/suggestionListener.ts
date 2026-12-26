@@ -65,6 +65,7 @@ export async function handleSuggestionMessage(message: Message): Promise<boolean
       },
       content,
       {
+        layout: gConfig.imageLayouts?.suggestion,
         backgroundUrl: suggestions.backgroundImage,
         titleText: suggestions.imageTitle,
         titleColor: suggestions.imageTitleColor,

@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { useFormState } from "react-dom";
 import type { IGuildConfig } from "@thez/shared";
+import { compressImage } from "../images/compress";
 import { saveRatingSettings, type Result } from "./actions";
 
 type Rating = NonNullable<IGuildConfig["tickets"]["rating"]>;
 
 export default function RatingForm({ guildId, value, channels }: { guildId: string; value: Rating; channels: { id: string; name: string }[] }) {
   const [result, action] = useFormState<Result, FormData>(saveRatingSettings.bind(null, guildId), null);
+  const [image, setImage] = useState(value.image ?? "");
   const [count, setCount] = useState(value.labels.length);
   return (
     <form action={action} className="card space-y-4">
@@ -22,6 +24,19 @@ export default function RatingForm({ guildId, value, channels }: { guildId: stri
       </label>
       <label className="block text-sm">عنوان الرسالة<input className="input mt-1" name="title" defaultValue={value.title} maxLength={250} /></label>
       <label className="block text-sm">نص الرسالة (المتغيرات: {"{number}"} و {"{server}"})<textarea className="input mt-1" name="message" rows={3} defaultValue={value.message} /></label>
+      <input type="hidden" name="image" value={image} />
+      <label className="block text-sm">رابط صورة الرسالة
+        <input className="input mt-1" dir="ltr" placeholder="https://" value={image.startsWith("data:") ? "" : image} onChange={(e) => setImage(e.target.value)} />
+      </label>
+      <label className="block text-sm">أو ارفع صورة
+        <input className="mt-1 block" type="file" accept="image/*" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setImage(await compressImage(f)); }} />
+      </label>
+      {image && (
+        <div className="flex items-center gap-3">
+          <img src={image} alt="معاينة صورة التقييم" className="max-h-32 rounded-md" />
+          <button type="button" className="btn-secondary" onClick={() => setImage("")}>إزالة الصورة</button>
+        </div>
+      )}
       <label className="block text-sm">رسالة الشكر<input className="input mt-1" name="thanks" defaultValue={value.thanks} /></label>
       <label className="flex items-center gap-2 text-sm">لون الامبد<input type="color" name="color" defaultValue={value.color} /></label>
       <label className="block text-sm">عدد الأزرار

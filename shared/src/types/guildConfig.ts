@@ -1,3 +1,4 @@
+import type { IImageLayout, ImageKind } from "../utils/imageLayout";
 /**
  * أنواع بيانات إعدادات السيرفر (GuildConfig) بشكل خالص بدون أي اعتماد على طبقة قاعدة
  * البيانات، حتى تكون آمنة للاستيراد من مكوّنات العميل (Client Components) في لوحة التحكم
@@ -423,6 +424,8 @@ export interface IGuildConfig {
   };
 
   commandOverrides: ICommandOverride[];
+  /** تصميم صور الترحيب والمغادرة والاقتراحات */
+  imageLayouts?: Partial<Record<ImageKind, IImageLayout>>;
 
   /** ستريك الصور والستيكرات */
   streak?: {
@@ -834,6 +837,8 @@ export interface ITicketRating {
   color: string;
   labels: string[];
   askComment: boolean;
+  /** صورة مع رسالة التقييم: رابط https أو data:image */
+  image?: string;
 }
 
 export const DEFAULT_TICKET_RATING: ITicketRating = {
