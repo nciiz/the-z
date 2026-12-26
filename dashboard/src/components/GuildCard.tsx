@@ -6,7 +6,7 @@ export default function GuildCard({ guild }: { guild: ManageableGuild }) {
   const content = (
     <div
       className={`card flex items-center gap-4 transition-all duration-150 ${
-        guild.botIn ? "cursor-pointer hover:border-[var(--accent-primary)]" : "opacity-60"
+        guild.botIn ? "cursor-pointer hover:border-[var(--accent-primary)]" : ""
       }`}
     >
       {guild.iconUrl ? (
@@ -30,6 +30,11 @@ export default function GuildCard({ guild }: { guild: ManageableGuild }) {
           {guild.botIn ? "إدارة السيرفر" : "البوت غير موجود"}
         </p>
       </div>
+      {!guild.botIn && (
+        <a href={guild.inviteUrl} target="_blank" rel="noopener noreferrer" className="btn-primary shrink-0 text-sm">
+          إضافة البوت
+        </a>
+      )}
     </div>
   );
 

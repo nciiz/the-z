@@ -30,6 +30,7 @@ export interface ManageableGuild {
   name: string;
   iconUrl: string | null;
   botIn: boolean;
+  inviteUrl: string;
 }
 
 export interface DiscordChannel {
@@ -131,13 +132,33 @@ export async function getGuildMember(
 
 /** يجلب قائمة آيديات السيرفرات التي يوجد بها البوت حالياً */
 export async function getBotGuildIds(): Promise<Set<string>> {
-  const res = await fetch(`${API_BASE}/users/@me/guilds?limit=200`, {
-    headers: botHeaders(),
-    next: { revalidate: 60 } // كاش لمدة دقيقة
+  const ids = new Set<string>();
+  let after = "0";
+  // ديسكورد يعيد 200 سيرفر كحد أقصى بالطلب الواحد
+  for (;;) {
+    const res = await fetch(`${API_BASE}/users/@me/guilds?limit=200&after=${after}`, {
+      headers: botHeaders(),
+      next: { revalidate: 60 } // كاش لمدة دقيقة
+    });
+    if (!res.ok) break;
+    const data: { id: string }[] = await res.json();
+    data.forEach((g) => ids.add(g.id));
+    if (data.length < 200) break;
+    after = data[data.length - 1].id;
+  }
+  return ids;
+}
+
+/** رابط إضافة البوت لسيرفر محدد */
+function botInviteUrl(guildId: string): string {
+  const params = new URLSearchParams({
+    client_id: process.env.DISCORD_CLIENT_ID ?? "",
+    scope: "bot applications.commands",
+    permissions: "8",
+    guild_id: guildId,
+    disable_guild_select: "true"
   });
-  if (!res.ok) return new Set();
-  const data: { id: string }[] = await res.json();
-  return new Set(data.map((g) => g.id));
+  return `https://discord.com/oauth2/authorize?${params}`;
 }
 
 /** يعيد قائمة السيرفرات التي يملك فيها المستخدم صلاحية Administrator، مع توضيح هل البوت موجود بها */
@@ -153,7 +174,8 @@ export async function getManageableGuilds(accessToken: string): Promise<Manageab
       id: g.id,
       name: g.name,
       iconUrl: guildIconUrl(g.id, g.icon),
-      botIn: botGuildIds.has(g.id)
+      botIn: botGuildIds.has(g.id),
+      inviteUrl: botInviteUrl(g.id)
     }));
 }
 
