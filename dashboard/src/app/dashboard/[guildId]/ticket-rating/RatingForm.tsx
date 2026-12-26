@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useFormState } from "react-dom";
 import type { IGuildConfig } from "@thez/shared";
-import { compressImage } from "../images/compress";
+import { compressImage } from "@/components/image-editor/compress";
 import { saveRatingSettings, type Result } from "./actions";
 
 type Rating = NonNullable<IGuildConfig["tickets"]["rating"]>;

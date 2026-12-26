@@ -8,17 +8,22 @@ import CustomMessageEditor from "@/components/form/CustomMessageEditor";
 import VariablesHint from "@/components/form/VariablesHint";
 import SaveButton from "@/components/form/SaveButton";
 import { saveWelcomeConfig, WelcomeLeaveInput } from "./actions";
-import BackgroundUpload from "@/components/form/BackgroundUpload";
+import Editor from "@/components/image-editor/Editor";
+import { saveLayout } from "@/components/image-editor/actions";
+import type { IImageLayout } from "@thez/shared";
 
 export default function WelcomeForm({
   guildId,
   initial,
-  channels
+  channels,
+  layouts
 }: {
   guildId: string;
   initial: WelcomeLeaveInput;
   channels: DiscordChannel[];
+  layouts: Record<"welcome" | "leave", IImageLayout>;
 }) {
+  const [design, setDesign] = useState(layouts);
   const [state, setState] = useState<WelcomeLeaveInput>(initial);
 
   return (
@@ -58,13 +63,12 @@ export default function WelcomeForm({
         </div>
 
         {state.welcome.imageEnabled && (
-          <BackgroundUpload
-            value={state.welcome.imageBackground ?? ""}
-            onChange={(v) =>
-              setState({ ...state, welcome: { ...state.welcome, imageBackground: v } })
-            }
-            title="أهلاً بك [الاسم]"
-            subtitle="عضو رقم [العدد] في [السيرفر]"
+          <Editor
+            kind="welcome"
+            value={design.welcome}
+            onChange={(layout) => setDesign({ ...design, welcome: layout })}
+            fallback={state.welcome.imageBackground ?? ""}
+            onClearFallback={() => setState((s) => ({ ...s, welcome: { ...s.welcome, imageBackground: "" } }))}
           />
         )}
 
@@ -102,13 +106,12 @@ export default function WelcomeForm({
         </div>
 
         {state.leave.imageEnabled && (
-          <BackgroundUpload
-            value={state.leave.imageBackground ?? ""}
-            onChange={(v) =>
-              setState({ ...state, leave: { ...state.leave, imageBackground: v } })
-            }
-            title="وداعاً [الاسم]"
-            subtitle="عضو رقم [العدد] في [السيرفر]"
+          <Editor
+            kind="leave"
+            value={design.leave}
+            onChange={(layout) => setDesign({ ...design, leave: layout })}
+            fallback={state.leave.imageBackground ?? ""}
+            onClearFallback={() => setState((s) => ({ ...s, leave: { ...s.leave, imageBackground: "" } }))}
           />
         )}
 
@@ -118,7 +121,15 @@ export default function WelcomeForm({
         />
       </section>
 
-      <SaveButton onSave={() => saveWelcomeConfig(guildId, state)} />
+      <SaveButton
+        onSave={async () => {
+          for (const kind of ["welcome", "leave"] as const) {
+            const result = await saveLayout(guildId, kind, design[kind]);
+            if (!result.ok) throw new Error(result.message);
+          }
+          return saveWelcomeConfig(guildId, state);
+        }}
+      />
     </div>
   );
 }

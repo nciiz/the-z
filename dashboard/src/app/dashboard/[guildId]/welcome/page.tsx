@@ -1,5 +1,5 @@
 import { ensureDb } from "@/lib/db";
-import { GuildConfig } from "@thez/shared";
+import { defaultLayout, GuildConfig } from "@thez/shared";
 import { getGuildChannels } from "@/lib/discord";
 import WelcomeForm from "./WelcomeForm";
 import { WelcomeLeaveInput } from "./actions";
@@ -36,7 +36,12 @@ export default async function WelcomePage({ params }: { params: { guildId: strin
       <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">
         خصّص رسائل ترحيب ومغادرة الأعضاء نصاً أو Embed أو صورة تلقائية.
       </p>
-      <WelcomeForm guildId={params.guildId} initial={initial} channels={channels} />
+      <WelcomeForm
+        guildId={params.guildId} initial={initial}
+        layouts={{
+          welcome: config?.imageLayouts?.welcome ?? defaultLayout("welcome"),
+          leave: config?.imageLayouts?.leave ?? defaultLayout("leave")
+        }} channels={channels} />
     </div>
   );
 }

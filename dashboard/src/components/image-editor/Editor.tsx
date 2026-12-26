@@ -3,10 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { IImageLayout, ImageKind } from "@thez/shared";
 import { drawLayout, IMAGE_SIZES } from "@thez/shared/imageLayout";
-import { saveLayout } from "./actions";
 import { compressImage } from "./compress";
 
-const NAMES: Record<ImageKind, string> = { welcome: "الترحيب", leave: "المغادرة", suggestion: "الاقتراحات" };
 const SAMPLE = { "user.name": "Ahmad", "user.tag": "ahmad", server: "The Z", memberCount: "1250", content: "هذا نص تجريبي لاقتراح من أحد الأعضاء" };
 
 function load(src: string): Promise<HTMLImageElement | undefined> {
@@ -19,34 +17,55 @@ function load(src: string): Promise<HTMLImageElement | undefined> {
   });
 }
 
-export default function Editor({ guildId, initial, fallbacks }: {
-  guildId: string; initial: Record<ImageKind, IImageLayout>; fallbacks: Record<ImageKind, string>;
+const GRID = 25;
+
+export default function Editor({ kind, value: layout, onChange, fallback, onClearFallback }: {
+  kind: ImageKind; value: IImageLayout; onChange: (layout: IImageLayout) => void; fallback: string; onClearFallback: () => void;
 }) {
-  const [kind, setKind] = useState<ImageKind>("welcome");
-  const [layouts, setLayouts] = useState(initial);
   const [selected, setSelected] = useState("avatar");
-  const [status, setStatus] = useState("");
+  const [grid, setGrid] = useState(true);
+  const [snap, setSnap] = useState(true);
   const canvas = useRef<HTMLCanvasElement>(null);
   const dragging = useRef<{ dx: number; dy: number } | null>(null);
-  const layout = layouts[kind];
   const size = IMAGE_SIZES[kind];
   const text = layout.texts.find((t) => t.id === selected);
   const target: any = selected === "avatar" ? layout.avatar : text;
 
-  const update = (patch: Partial<IImageLayout>) => setLayouts((all) => ({ ...all, [kind]: { ...all[kind], ...patch } }));
+  const update = (patch: Partial<IImageLayout>) => onChange({ ...layout, ...patch });
+
+  /** المسافة من نقطة العنصر إلى مركزه الظاهر */
+  const centerOffset = () => {
+    if (selected === "avatar") return { x: layout.avatar.size / 2, y: layout.avatar.size / 2 };
+    const ctx = canvas.current?.getContext("2d");
+    if (!ctx || !text) return { x: 0, y: 0 };
+    ctx.font = `${text.bold ? "bold " : ""}${text.size}px "Cairo", sans-serif`;
+    const value = text.text.replace(/\{(user\.name|user\.tag|server|memberCount|content)\}/g, (_, k) => (SAMPLE as Record<string, string>)[k]);
+    const width = Math.min(ctx.measureText(value).width, text.maxWidth);
+    return { x: text.align === "left" ? width / 2 : text.align === "right" ? -width / 2 : 0, y: -text.size * 0.35 };
+  };
   const updateTarget = (patch: Record<string, unknown>) => {
     if (selected === "avatar") update({ avatar: { ...layout.avatar, ...patch } });
     else update({ texts: layout.texts.map((t) => (t.id === selected ? { ...t, ...patch } : t)) });
   };
 
+  const offset = centerOffset();
+  const centeredX = Math.abs(target.x + offset.x - size.width / 2) < 1;
+  const centeredY = Math.abs(target.y + offset.y - size.height / 2) < 1;
+  /** يلقط مركز العنصر على خطوط الشبكة ومنها خطا المنتصف */
+  const place = (x: number, y: number) => {
+    const o = centerOffset();
+    const stick = (center: number) => (snap ? Math.round(center / GRID) * GRID : center);
+    updateTarget({ x: Math.round(stick(x + o.x) - o.x), y: Math.round(stick(y + o.y) - o.y) });
+  };
+
   useEffect(() => {
     let cancelled = false;
-    Promise.all([load(layout.background || fallbacks[kind]), load("https://cdn.discordapp.com/embed/avatars/0.png"), document.fonts.load('bold 20px "Cairo"', "أ").catch(() => null)]).then(([background, avatar]) => {
+    Promise.all([load(layout.background || fallback), load("https://cdn.discordapp.com/embed/avatars/0.png"), document.fonts.load('bold 20px "Cairo"', "أ").catch(() => null)]).then(([background, avatar]) => {
       const ctx = canvas.current?.getContext("2d");
       if (!cancelled && ctx) drawLayout(ctx, kind, layout, { background, avatar }, SAMPLE, '"Cairo", sans-serif');
     });
     return () => { cancelled = true; };
-  }, [kind, layout, fallbacks]);
+  }, [kind, layout, fallback]);
 
   const point = (e: React.PointerEvent) => {
     const box = canvas.current!.getBoundingClientRect();
@@ -64,17 +83,26 @@ export default function Editor({ guildId, initial, fallbacks }: {
     <div className="space-y-4">
       {/* نفس خط البوت حتى تتطابق المعاينة */}
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" />
-      <div className="flex gap-2">
-        {(Object.keys(NAMES) as ImageKind[]).map((k) => (
-          <button key={k} type="button" className={k === kind ? "btn-primary" : "btn-secondary"}
-            onClick={() => { setKind(k); setSelected("avatar"); setStatus(""); }}>{NAMES[k]}</button>
-        ))}
-      </div>
       <p className="text-sm text-[var(--text-muted)]">اختر عنصراً ثم اسحبه على الصورة لتغيير مكانه</p>
-      <canvas ref={canvas} width={size.width} height={size.height} className="w-full touch-none cursor-move rounded-md" dir="ltr"
-        onPointerDown={(e) => { const p = point(e); dragging.current = { dx: p.x - target.x, dy: p.y - target.y }; e.currentTarget.setPointerCapture(e.pointerId); }}
-        onPointerMove={(e) => { if (!dragging.current) return; const p = point(e); updateTarget({ x: Math.round(p.x - dragging.current.dx), y: Math.round(p.y - dragging.current.dy) }); }}
-        onPointerUp={() => { dragging.current = null; }} />
+      <div className="relative" dir="ltr">
+        <canvas ref={canvas} width={size.width} height={size.height} className="block w-full touch-none cursor-move rounded-md"
+          onPointerDown={(e) => { const p = point(e); dragging.current = { dx: p.x - target.x, dy: p.y - target.y }; e.currentTarget.setPointerCapture(e.pointerId); }}
+          onPointerMove={(e) => { if (!dragging.current) return; const p = point(e); place(p.x - dragging.current.dx, p.y - dragging.current.dy); }}
+          onPointerUp={() => { dragging.current = null; }} />
+        {/* الشبكة للمساعدة فقط ولا تظهر في الصورة المرسلة */}
+        <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true">
+          {grid && Array.from({ length: size.width / (GRID * 2) - 1 }, (_, i) => (i + 1) * GRID * 2).map((x) => <line key={`v${x}`} x1={x} x2={x} y1={0} y2={size.height} stroke="white" strokeOpacity={0.18} />)}
+          {grid && Array.from({ length: size.height / (GRID * 2) - 1 }, (_, i) => (i + 1) * GRID * 2).map((y) => <line key={`h${y}`} y1={y} y2={y} x1={0} x2={size.width} stroke="white" strokeOpacity={0.18} />)}
+          <line x1={size.width / 2} x2={size.width / 2} y1={0} y2={size.height} stroke={centeredX ? "#4ade80" : "white"} strokeOpacity={centeredX ? 1 : 0.45} strokeWidth={centeredX ? 3 : 1} strokeDasharray="8 6" />
+          <line y1={size.height / 2} y2={size.height / 2} x1={0} x2={size.width} stroke={centeredY ? "#4ade80" : "white"} strokeOpacity={centeredY ? 1 : 0.45} strokeWidth={centeredY ? 3 : 1} strokeDasharray="8 6" />
+        </svg>
+      </div>
+      <div className="flex flex-wrap items-center gap-4 text-sm">
+        <label className="flex items-center gap-2"><input type="checkbox" checked={grid} onChange={(e) => setGrid(e.target.checked)} />إظهار الشبكة</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} />الالتقاط على الشبكة</label>
+        <button type="button" className="btn-secondary" onClick={() => updateTarget({ x: Math.round(size.width / 2 - offset.x) })}>توسيط أفقي</button>
+        <button type="button" className="btn-secondary" onClick={() => updateTarget({ y: Math.round(size.height / 2 - offset.y) })}>توسيط عمودي</button>
+      </div>
 
       <div className="card space-y-3">
         <label className="block text-sm">العنصر
@@ -125,8 +153,9 @@ export default function Editor({ guildId, initial, fallbacks }: {
           <input className="mt-3 block w-full" type="range" min={0} max={1} step={0.05} value={layout.overlayOpacity} onChange={(e) => update({ overlayOpacity: Number(e.target.value) })} />
         </label>
       </div>
-      <button type="button" className="btn-primary" onClick={async () => setStatus((await saveLayout(guildId, kind, layout)).message)}>حفظ تصميم {NAMES[kind]}</button>
-      {status && <span role="status" className="ms-3 text-sm">{status}</span>}
+      {(layout.background || fallback) && (
+        <button type="button" className="btn-secondary" onClick={() => { update({ background: "" }); onClearFallback(); }}>إزالة الخلفية</button>
+      )}
     </div>
   );
 }

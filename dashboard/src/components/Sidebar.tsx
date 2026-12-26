@@ -93,7 +93,6 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/automod", label: "الرقابة التلقائية", icon: Shield },
       { href: "/antinuke", label: "مكافحة الغزو", icon: ShieldAlert },
       { href: "/ticket-rating", label: "تقييم التذاكر", icon: Zap },
-      { href: "/images", label: "تصميم الصور", icon: Zap },
       { href: "/streak", label: "الستريك", icon: Zap },
       { href: "/actions", label: "الإجراءات", icon: Zap },
       { href: "/jail", label: "نظام السجن", icon: UserX },

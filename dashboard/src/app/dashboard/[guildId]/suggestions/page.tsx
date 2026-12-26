@@ -1,5 +1,5 @@
 import { ensureDb } from "@/lib/db";
-import { GuildConfig, Suggestion } from "@thez/shared";
+import { defaultLayout, GuildConfig, Suggestion } from "@thez/shared";
 import { getGuildChannels } from "@/lib/discord";
 import SuggestionsManager from "./SuggestionsManager";
 
@@ -43,6 +43,10 @@ export default async function SuggestionsPage({ params }: { params: { guildId: s
       <SuggestionsManager
         guildId={params.guildId}
         initialConfig={initialConfig}
+        initialLayout={(config as any)?.imageLayouts?.suggestion ?? defaultLayout("suggestion", {
+          titleText: initialConfig.imageTitle, titleColor: initialConfig.imageTitleColor, usernameColor: initialConfig.usernameColor,
+          tagColor: initialConfig.tagColor, contentColor: initialConfig.contentColor, footerText: initialConfig.footerText, footerColor: initialConfig.footerColor
+        })}
         channels={channels}
         initialSuggestions={suggestions as any}
       />
