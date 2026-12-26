@@ -105,21 +105,23 @@ async function sendTicketWelcome(
 
   const staffMentions = (category.staffRoleIds ?? []).map((id) => `<@&${id}>`).join(" ");
   const mentionLine = [varsCtx.user!.mention, staffMentions].filter(Boolean).join(" ");
-  const finalContent = [mentionLine, welcomePayload.content].filter(Boolean).join("\n");
-
-  await channel.send({ ...welcomePayload, content: finalContent || undefined } as MessageCreateOptions);
-
-  if (answers.length) {
-    const qaEmbed = new EmbedBuilder()
-      .setColor(config.defaultColor)
-      .setTitle("معلومات التذكرة")
-      .addFields(
-        answers.map((a) => ({
-          name: a.question.slice(0, 256) || "سؤال",
-          value: a.answer.slice(0, 1024) || "-"
-        }))
-      );
-    await channel.send({ embeds: [qaEmbed] });
+  // رسالة واحدة: الترحيب وأجوبة الأسئلة والأزرار
+  const [first, ...rest] = welcomePayload.embeds ?? [];
+  const embed = first
+    ? EmbedBuilder.from(first as EmbedBuilder)
+    : new EmbedBuilder().setColor(config.defaultColor).setTitle(category.name);
+  if (welcomePayload.content) {
+    embed.setDescription([welcomePayload.content, embed.data.description].filter(Boolean).join("\n\n").slice(0, 4096));
+  }
+  // ديسكورد يحدد الإمبد بـ 6000 حرف و25 حقل
+  const room = 25 - (embed.data.fields?.length ?? 0);
+  const shown = answers.slice(0, Math.max(room, 0));
+  if (shown.length) {
+    const budget = Math.max(Math.floor((5600 - embed.length) / shown.length) - 256, 40);
+    embed.addFields(shown.map((a) => ({
+      name: a.question.slice(0, 256) || "سؤال",
+      value: a.answer.slice(0, Math.min(budget, 1024)) || "-"
+    })));
   }
 
   const controlRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -133,7 +135,12 @@ async function sendTicketWelcome(
       .setStyle(ButtonStyle.Secondary)
   );
 
-  await channel.send({ content: "استخدم الأزرار أدناه لإدارة هذه التذكرة:", components: [controlRow] });
+  await channel.send({
+    content: mentionLine,
+    embeds: [embed, ...rest],
+    files: welcomePayload.files,
+    components: [controlRow]
+  } as MessageCreateOptions);
 }
 
 /** ينشئ روم التذكرة، يضبط صلاحياته، ويحفظ مستند التذكرة في قاعدة البيانات */
@@ -390,10 +397,8 @@ async function handleTicketClaim(interaction: ButtonInteraction, client: Extende
           .setStyle(ButtonStyle.Secondary)
       );
       
-      await interaction.update({ 
-        content: `تم إلغاء استلام هذه التذكرة بواسطة <@${member.id}>.`,
-        components: [controlRow]
-      });
+      await interaction.update({ components: [controlRow] });
+      await interaction.followUp({ content: `تم إلغاء استلام هذه التذكرة بواسطة <@${member.id}>.`, allowedMentions: { parse: [] } });
       return;
     } else {
       // شخص آخر استلم التذكرة بالفعل
@@ -439,16 +444,14 @@ async function handleTicketClaim(interaction: ButtonInteraction, client: Extende
       }
     };
     const claimPayload = buildMessageFromCustom(claimMsg, varsCtx);
-    await interaction.update({ 
-      ...claimPayload, 
-      content: claimPayload.content || `تم استلام هذه التذكرة بواسطة <@${member.id}>.`,
-      components: [controlRow]
-    });
+    await interaction.update({ components: [controlRow] });
+    await interaction.followUp({
+      ...claimPayload,
+      content: claimPayload.content || `تم استلام هذه التذكرة بواسطة <@${member.id}>.`
+    } as Parameters<typeof interaction.followUp>[0] & object);
   } else {
-    await interaction.update({ 
-      content: `تم استلام هذه التذكرة بواسطة <@${member.id}>.`,
-      components: [controlRow]
-    });
+    await interaction.update({ components: [controlRow] });
+    await interaction.followUp({ content: `تم استلام هذه التذكرة بواسطة <@${member.id}>.`, allowedMentions: { parse: [] } });
   }
 }
 
