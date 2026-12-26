@@ -15,6 +15,8 @@ export interface ITicket {
   answers: { question: string; answer: string }[];
   transcriptUrl?: string;
   closedBy?: string;
+  /** طلب إغلاق من لوحة التحكم ينفذه البوت */
+  closeRequestedBy?: string | null;
   closedReason?: string;
   rating?: number;
   ratedAt?: Date;

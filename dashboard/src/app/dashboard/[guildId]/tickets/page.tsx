@@ -2,6 +2,7 @@ import { ensureDb } from "@/lib/db";
 import { GuildConfig, IGuildConfig, ITicketCategory, Ticket } from "@thez/shared";
 import { getGuildChannels, getGuildRoles } from "@/lib/discord";
 import TicketsForm from "./TicketsForm";
+import CloseButton from "./CloseButton";
 
 export default async function TicketsPage({ params }: { params: { guildId: string } }) {
   await ensureDb();
@@ -23,6 +24,8 @@ export default async function TicketsPage({ params }: { params: { guildId: strin
     ? resolved.reduce((sum, t) => sum + (new Date(t.closedAt).getTime() - new Date(t.createdAt).getTime()), 0) / resolved.length / 3_600_000
     : null;
 
+  const openTickets = (await Ticket.find({ guildId: params.guildId, status: "open" }).lean()) as any[];
+
   const initial: IGuildConfig["tickets"] = {
     enabled: config?.tickets?.enabled ?? false,
     panelChannelId: config?.tickets?.panelChannelId ?? "",
@@ -33,6 +36,8 @@ export default async function TicketsPage({ params }: { params: { guildId: strin
     transcriptChannelId: config?.tickets?.transcriptChannelId ?? "",
     saveTranscriptAsHtml: config?.tickets?.saveTranscriptAsHtml ?? true,
     maxOpenPerUser: config?.tickets?.maxOpenPerUser ?? 1,
+    autoCloseHours: config?.tickets?.autoCloseHours ?? 0,
+    allowOwnerClose: config?.tickets?.allowOwnerClose ?? false,
     categories: (config?.tickets?.categories ?? []).map((category: ITicketCategory) => ({
       ...category,
       staffRoleIds: category.staffRoleIds ?? [],
@@ -58,6 +63,16 @@ export default async function TicketsPage({ params }: { params: { guildId: strin
           <div className="card" key={String(label)}>
             <div className="text-xs text-slate-500">{label}</div>
             <div className="mt-1 text-xl font-bold">{value}</div>
+          </div>
+        ))}
+      </section>
+      <section className="card mb-6">
+        <h2 className="mb-2 font-bold">التذاكر المفتوحة</h2>
+        {openTickets.length === 0 && <p className="text-sm text-[var(--text-muted)]">لا توجد تذاكر مفتوحة</p>}
+        {openTickets.map((t) => (
+          <div key={t.channelId} className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-color)] py-2 text-sm">
+            <span>#{t.number} {channels.find((c) => c.id === t.channelId)?.name ?? "روم محذوف"}{t.claimedBy ? " (مستلمة)" : ""}</span>
+            <CloseButton guildId={params.guildId} channelId={t.channelId} requested={!!t.closeRequestedBy} />
           </div>
         ))}
       </section>

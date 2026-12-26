@@ -12,6 +12,7 @@ import {
   ModalSubmitInteraction,
   OverwriteResolvable,
   PermissionFlagsBits,
+  SnowflakeUtil,
   StringSelectMenuBuilder,
   StringSelectMenuInteraction,
   TextChannel,
@@ -30,6 +31,22 @@ import { logError } from "../../utils/logger";
 
 type TicketAnswer = { question: string; answer: string };
 const ticketCreationLocks = new Set<string>();
+const guildQueues = new Map<string, Promise<unknown>>();
+
+/** ينفذ إنشاء التذاكر بالتتابع داخل السيرفر حتى لا يتكرر رقم التذكرة */
+function inQueue<T>(guildId: string, task: () => Promise<T>): Promise<T> {
+  const run = (guildQueues.get(guildId) ?? Promise.resolve()).catch(() => null).then(task);
+  guildQueues.set(guildId, run.catch(() => null));
+  return run;
+}
+
+/** يغلق سجلات التذاكر التي حُذف رومها يدوياً حتى لا تمنع العضو من فتح جديدة */
+async function releaseDeletedTickets(guild: Guild, ownerId: string): Promise<void> {
+  for (const t of await Ticket.find({ guildId: guild.id, ownerId, status: "open" }).lean()) {
+    const gone = await guild.channels.fetch(t.channelId).then(() => false).catch((e) => e?.code === 10003);
+    if (gone) await Ticket.findOneAndUpdate({ guildId: guild.id, channelId: t.channelId }, { $set: { status: "closed", closedAt: new Date(), closedReason: "حُذف الروم يدوياً" } });
+  }
+}
 
 /** يقسّم مصفوفة إلى مجموعات بحجم ثابت (يُستخدم لتوزيع الأزرار على صفوف) */
 function chunkArray<T>(items: T[], size: number): T[][] {
@@ -127,7 +144,7 @@ async function createTicketChannel(
   answers: TicketAnswer[],
   maxOpenPerUser = 0
 ): Promise<TextChannel> {
-  const lockKey = guild.id;
+  const lockKey = `${guild.id}:${member.id}`;
   if (ticketCreationLocks.has(lockKey)) throw new Error("لديك طلب فتح تذكرة قيد التنفيذ.");
   ticketCreationLocks.add(lockKey);
   let channel: TextChannel | null = null;
@@ -205,6 +222,7 @@ async function handleTicketOpenRequest(
 
   const maxOpen = gConfig.tickets.maxOpenPerUser;
   if (maxOpen > 0) {
+    await releaseDeletedTickets(guild, interaction.user.id);
     const openCount = await Ticket.countDocuments({
       guildId: guild.id,
       ownerId: interaction.user.id,
@@ -240,7 +258,7 @@ async function handleTicketOpenRequest(
   await interaction.deferReply({ ephemeral: true });
   let channel: TextChannel;
   try {
-    channel = await createTicketChannel(guild, member, category, [], gConfig.tickets.maxOpenPerUser);
+    channel = await inQueue(guild.id, () => createTicketChannel(guild, member, category, [], gConfig.tickets.maxOpenPerUser));
   } catch (error) {
     const reason = error instanceof Error ? error.message : "تعذّر إنشاء التذكرة الآن.";
     await interaction.editReply({ content: reason });
@@ -299,7 +317,7 @@ async function handleTicketModalSubmit(interaction: ModalSubmitInteraction, clie
   const member = interaction.member as GuildMember;
   let channel: TextChannel;
   try {
-    channel = await createTicketChannel(guild, member, category, answers, gConfig.tickets.maxOpenPerUser);
+    channel = await inQueue(guild.id, () => createTicketChannel(guild, member, category, answers, gConfig.tickets.maxOpenPerUser));
   } catch (error) {
     const reason = error instanceof Error ? error.message : "تعذّر إنشاء التذكرة الآن.";
     await interaction.editReply({ content: reason });
@@ -453,7 +471,8 @@ async function handleTicketCloseButton(interaction: ButtonInteraction, client: E
     (category?.staffRoleIds ?? []).some((roleId) => member.roles.cache.has(roleId)) ||
     member.permissions.has(PermissionFlagsBits.Administrator);
 
-  if (!isStaff) {
+  const ownerAllowed = gConfig.tickets.allowOwnerClose && ticket.ownerId === member.id;
+  if (!isStaff && !ownerAllowed) {
     await interaction.reply({ content: "لا تملك صلاحية إغلاق هذه التذكرة. فقط فريق الدعم يمكنه إغلاق التذاكر.", ephemeral: true });
     return;
   }
@@ -487,7 +506,8 @@ async function handleTicketCloseModal(interaction: ModalSubmitInteraction, clien
     (category?.staffRoleIds ?? []).some((roleId) => member.roles.cache.has(roleId)) ||
     member.permissions.has(PermissionFlagsBits.Administrator)
   );
-  if (!isStaff) {
+  const ownerAllowed = gConfig.tickets.allowOwnerClose && ticket.ownerId === interaction.user.id;
+  if (!member || (!isStaff && !ownerAllowed)) {
     await interaction.reply({ content: "لا تملك صلاحية إغلاق هذه التذكرة.", ephemeral: true });
     return;
   }
@@ -604,6 +624,11 @@ export async function closeTicket(
     }
   } catch (err) {
     logError("ticket-transcript", err);
+    ticket.status = "open";
+    ticket.closeRequestedBy = null;
+    await ticket.save();
+    await channel.send("تعذر حفظ نسخة المحادثة فلم تُغلق التذكرة، تأكد من صلاحيات روم السجلات ثم حاول مجدداً").catch(() => null);
+    return { success: false, reason: "تعذر حفظ نسخة المحادثة" };
   }
 
   const ratingRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -714,4 +739,36 @@ export function registerTicketComponents(router: ComponentRouter): void {
   router.registerButton("ticket_rate_", handleTicketRating);
   router.registerModal("ticket_close_reason", handleTicketCloseModal);
   router.registerModal("ticket_modal_", handleTicketModalSubmit);
+}
+
+/** فحص دوري: طلبات الإغلاق من لوحة التحكم والإغلاق التلقائي للتذاكر الخاملة */
+export function startTicketScheduler(client: ExtendedClient): void {
+  let running = false;
+  setInterval(async () => {
+    if (running) return;
+    running = true;
+    try {
+      for (const guildId of client.guilds.cache.keys()) {
+        try {
+          const settings = (await getGuildConfig(client, guildId)).tickets;
+          if (!settings?.enabled) continue;
+          const idleLimit = (settings.autoCloseHours ?? 0) * 3_600_000;
+          for (const t of await Ticket.find({ guildId, status: "open" }).lean()) {
+            const channel = client.channels.cache.get(t.channelId);
+            if (!channel || channel.type !== ChannelType.GuildText) continue;
+            const last = channel.lastMessageId ? SnowflakeUtil.timestampFrom(channel.lastMessageId) : channel.createdTimestamp;
+            if (t.closeRequestedBy) {
+              await closeTicket(channel, t.closeRequestedBy, client, "أُغلقت من لوحة التحكم");
+            } else if (idleLimit > 0 && Date.now() - last >= idleLimit) {
+              await closeTicket(channel, client.user!.id, client, "إغلاق تلقائي لعدم النشاط");
+            }
+          }
+        } catch (err) {
+          logError("ticket-scheduler", err);
+        }
+      }
+    } finally {
+      running = false;
+    }
+  }, 30_000);
 }

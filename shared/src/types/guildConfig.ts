@@ -239,6 +239,10 @@ export interface IGuildConfig {
     transcriptChannelId?: string;
     saveTranscriptAsHtml: boolean;
     maxOpenPerUser: number;
+    /** إغلاق تلقائي بعد هذا العدد من الساعات بدون رسائل (0 = معطل) */
+    autoCloseHours?: number;
+    /** السماح لصاحب التذكرة بإغلاقها */
+    allowOwnerClose?: boolean;
     categories: ITicketCategory[];
   };
 

@@ -149,6 +149,21 @@ export default function TicketsForm({
               onChange={(e) => setState({ ...state, maxOpenPerUser: Number(e.target.value) })}
             />
           </div>
+          <div>
+            <label className="label">إغلاق تلقائي بعد ساعات بدون رسائل (0 للتعطيل)</label>
+            <input
+              type="number"
+              min={0}
+              max={720}
+              className="input"
+              value={state.autoCloseHours ?? 0}
+              onChange={(e) => setState({ ...state, autoCloseHours: Number(e.target.value) })}
+            />
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={!!state.allowOwnerClose} onChange={(e) => setState({ ...state, allowOwnerClose: e.target.checked })} />
+            السماح لصاحب التذكرة بإغلاقها
+          </label>
         </div>
 
         <div>
