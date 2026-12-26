@@ -33,16 +33,36 @@ export default function Editor({ kind, value: layout, onChange, fallback, onClea
 
   const update = (patch: Partial<IImageLayout>) => onChange({ ...layout, ...patch });
 
-  /** المسافة من نقطة العنصر إلى مركزه الظاهر */
-  const centerOffset = () => {
-    if (selected === "avatar") return { x: layout.avatar.size / 2, y: layout.avatar.size / 2 };
+  /** مستطيل العنصر على الصورة: الصورة الرمزية أو أي نص */
+  const boxOf = (id: string) => {
+    const a = layout.avatar;
+    if (id === "avatar") return { left: a.x, top: a.y, width: a.size, height: a.size };
+    const t = layout.texts.find((item) => item.id === id)!;
     const ctx = canvas.current?.getContext("2d");
-    if (!ctx || !text) return { x: 0, y: 0 };
-    ctx.font = `${text.bold ? "bold " : ""}${text.size}px "Cairo", sans-serif`;
-    const value = text.text.replace(/\{(user\.name|user\.tag|server|memberCount|content)\}/g, (_, k) => (SAMPLE as Record<string, string>)[k]);
-    const width = Math.min(ctx.measureText(value).width, text.maxWidth);
-    return { x: text.align === "left" ? width / 2 : text.align === "right" ? -width / 2 : 0, y: -text.size * 0.35 };
+    let full = t.maxWidth;
+    if (ctx) {
+      ctx.font = `${t.bold ? "bold " : ""}${t.size}px "Cairo", sans-serif`;
+      full = ctx.measureText(t.text.replace(/\{(user\.name|user\.tag|server|memberCount|content)\}/g, (_, k) => (SAMPLE as Record<string, string>)[k])).width;
+    }
+    const width = Math.min(full, t.maxWidth);
+    const lines = Math.max(1, Math.min(t.maxLines, Math.ceil(full / t.maxWidth)));
+    const left = t.align === "left" ? t.x : t.align === "right" ? t.x - width : t.x - width / 2;
+    return { left, top: t.y - t.size, width, height: t.size * 1.3 + (lines - 1) * t.size * 1.5 };
   };
+  /** المسافة من نقطة العنصر إلى مركزه الظاهر */
+  const centerOffset = (id = selected) => {
+    const box = boxOf(id);
+    const item: any = id === "avatar" ? layout.avatar : layout.texts.find((t) => t.id === id);
+    return { x: box.left + box.width / 2 - item.x, y: box.top + box.height / 2 - item.y };
+  };
+  /** العنصر الموجود تحت المؤشر، والنصوص فوق الصورة الرمزية */
+  const hit = (p: { x: number; y: number }) =>
+    [...layout.texts.filter((t) => t.visible).map((t) => t.id).reverse(), ...(layout.avatar.visible ? ["avatar"] : [])]
+      .find((id) => {
+        const box = boxOf(id);
+        return p.x >= box.left - 8 && p.x <= box.left + box.width + 8 && p.y >= box.top - 8 && p.y <= box.top + box.height + 8;
+      });
+
   const updateTarget = (patch: Record<string, unknown>) => {
     if (selected === "avatar") update({ avatar: { ...layout.avatar, ...patch } });
     else update({ texts: layout.texts.map((t) => (t.id === selected ? { ...t, ...patch } : t)) });
@@ -83,16 +103,28 @@ export default function Editor({ kind, value: layout, onChange, fallback, onClea
     <div className="space-y-4">
       {/* نفس خط البوت حتى تتطابق المعاينة */}
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" />
-      <p className="text-sm text-[var(--text-muted)]">اختر عنصراً ثم اسحبه على الصورة لتغيير مكانه</p>
+      <p className="text-sm text-[var(--text-muted)]">اسحب صورة العضو أو أي نص مباشرة لتغيير مكانه</p>
       <div className="relative" dir="ltr">
         <canvas ref={canvas} width={size.width} height={size.height} className="block w-full touch-none cursor-move rounded-md"
-          onPointerDown={(e) => { const p = point(e); dragging.current = { dx: p.x - target.x, dy: p.y - target.y }; e.currentTarget.setPointerCapture(e.pointerId); }}
+          onPointerDown={(e) => {
+            const p = point(e);
+            const id = hit(p);
+            if (!id) return;
+            const item: any = id === "avatar" ? layout.avatar : layout.texts.find((t) => t.id === id);
+            setSelected(id);
+            dragging.current = { dx: p.x - item.x, dy: p.y - item.y };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
           onPointerMove={(e) => { if (!dragging.current) return; const p = point(e); place(p.x - dragging.current.dx, p.y - dragging.current.dy); }}
           onPointerUp={() => { dragging.current = null; }} />
         {/* الشبكة للمساعدة فقط ولا تظهر في الصورة المرسلة */}
         <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true">
           {grid && Array.from({ length: size.width / (GRID * 2) - 1 }, (_, i) => (i + 1) * GRID * 2).map((x) => <line key={`v${x}`} x1={x} x2={x} y1={0} y2={size.height} stroke="white" strokeOpacity={0.18} />)}
           {grid && Array.from({ length: size.height / (GRID * 2) - 1 }, (_, i) => (i + 1) * GRID * 2).map((y) => <line key={`h${y}`} y1={y} y2={y} x1={0} x2={size.width} stroke="white" strokeOpacity={0.18} />)}
+          {target.visible && (() => {
+            const box = boxOf(selected);
+            return <rect x={box.left} y={box.top} width={box.width} height={box.height} fill="none" stroke="#8aa2f0" strokeWidth={2} strokeDasharray="6 4" />;
+          })()}
           <line x1={size.width / 2} x2={size.width / 2} y1={0} y2={size.height} stroke={centeredX ? "#4ade80" : "white"} strokeOpacity={centeredX ? 1 : 0.45} strokeWidth={centeredX ? 3 : 1} strokeDasharray="8 6" />
           <line y1={size.height / 2} y2={size.height / 2} x1={0} x2={size.width} stroke={centeredY ? "#4ade80" : "white"} strokeOpacity={centeredY ? 1 : 0.45} strokeWidth={centeredY ? 3 : 1} strokeDasharray="8 6" />
         </svg>
