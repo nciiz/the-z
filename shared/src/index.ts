@@ -43,3 +43,4 @@ export * from "./redis/counter";
 export * from "./redis/cooldownStore";
 export * from "./redis/rateLimiter";
 export * from "./redis/factory";
+export * from "./models/StreakUser";

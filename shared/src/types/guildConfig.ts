@@ -419,6 +419,16 @@ export interface IGuildConfig {
 
   commandOverrides: ICommandOverride[];
 
+  /** ستريك الصور والستيكرات */
+  streak?: {
+    enabled: boolean;
+    channelId: string;
+    reminderAfterHours: number;
+    failAfterHours: number;
+    shields: number;
+    utcOffset: number;
+  };
+
   /** عداد الأعضاء: روم صوتي يُعاد تسميته تلقائيًا بعدد أعضاء السيرفر/المتصلين */
   memberCounter: {
     enabled: boolean;

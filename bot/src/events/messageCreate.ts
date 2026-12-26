@@ -13,6 +13,7 @@ import { handleMovieMessage } from "../modules/movies/movieListener";
 import { checkCommandCooldown, applyCommandCooldown } from "../utils/cooldown";
 import { sendMediaLog } from "../modules/logging/logger";
 import { handleGifBlock } from "../modules/gifBlock/gifBlock";
+import { handleStreakMessage } from "../modules/streak/streak";
 import { AfkUser } from "@thez/shared";
 import { handleCountingMessage } from "../modules/counting/countingManager";
 
@@ -73,6 +74,9 @@ const event: BotEvent = {
     // 3) الرقابة التلقائية
     const wasActioned = await handleAutoMod(client, message, gConfig);
     if (wasActioned) return;
+
+    // الستريك بعد الرقابة حتى لا تُحتسب رسالة محذوفة
+    await handleStreakMessage(message, gConfig);
 
     // 4) أوامر بادئة السيرفر (مع دعم البادئة المخصصة لكل أمر)
     const overrideMap = new Map((gConfig.commandOverrides ?? []).map((o) => [o.name, o]));
