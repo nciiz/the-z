@@ -161,7 +161,12 @@ async function createTicketChannel(
       throw new Error(`وصلت إلى الحد الأقصى للتذاكر المفتوحة (${maxOpenPerUser}).`);
     }
     const number = (await Ticket.countDocuments({ guildId: guild.id })) + 1;
-    const rawName = (category.ticketNameFormat || "ticket-{count}").replace(/{count}/g, String(number));
+    // {user} داخل اسم الروم يعني اسم العضو لأن المنشن لا يصلح في الأسماء
+    const name = member.user.username;
+    const rawName = applyVariables(
+      (category.ticketNameFormat || "ticket-{count}").replace(/\{user\}/g, name),
+      { user: { id: member.id, username: name, tag: member.user.tag, mention: name, avatarURL: "" }, server: { name: guild.name, id: guild.id, memberCount: guild.memberCount } }
+    ).replace(/\{count\}/g, String(number));
     const botId = guild.members.me?.id ?? guild.client.user!.id;
     const overwrites: OverwriteResolvable[] = [
       { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },

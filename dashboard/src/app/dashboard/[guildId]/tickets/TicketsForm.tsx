@@ -275,6 +275,7 @@ export default function TicketsForm({
                   value={cat.ticketNameFormat ?? ""}
                   onChange={(e) => updateCategory(index, { ticketNameFormat: e.target.value })}
                 />
+                <p className="mt-1 text-xs text-[var(--text-muted)]">المتغيرات المتاحة: {"{count}"} رقم التذكرة و {"{user.name}"} اسم العضو</p>
               </div>
 
               <div>
