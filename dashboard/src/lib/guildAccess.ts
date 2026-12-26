@@ -17,9 +17,9 @@ import {
   hasAdminPermission
 } from "./discord";
 
-// كاش للوصول — 10 ثواني لتقليل ضغط Discord API
+// كاش للوصول — دقيقة حتى لا يتكرر فحص ديسكورد مع كل ضغطة حفظ
 const accessCache = new Map<string, { expiresAt: number }>();
-const ACCESS_CACHE_TTL = 10 * 1000;
+const ACCESS_CACHE_TTL = 60 * 1000;
 
 // كاش للقائمة البيضاء — 30 ثانية
 let whitelistCache: { data: string[]; expiresAt: number } | null = null;
@@ -89,7 +89,7 @@ export async function requireGuildAdmin(guildId: string) {
 
   await checkDashboardWhitelist(userId);
 
-  // كاش للوصول الناجح — 10 ثواني
+  // كاش للوصول الناجح
   const cacheKey = `${userId}:${guildId}`;
   const cachedAccess = accessCache.get(cacheKey);
   if (cachedAccess && Date.now() < cachedAccess.expiresAt) {

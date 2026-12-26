@@ -75,6 +75,20 @@ export function hasAdminPermission(permissions: string) {
   }
 }
 
+/** طلب لديسكورد يعيد المحاولة عند تجاوز الحد (429) بدل اعتباره رفضاً */
+async function discordFetch(url: string, init: RequestInit & { next?: { revalidate: number } }): Promise<Response> {
+  let res = await fetch(url, init);
+  for (let attempt = 0; attempt < 3 && res.status === 429; attempt++) {
+    const wait = Number(res.headers.get("retry-after")) || 1;
+    await new Promise((resolve) => setTimeout(resolve, Math.min(wait, 5) * 1000 + 100));
+    res = await fetch(url, { ...init, cache: "no-store", next: undefined });
+  }
+  return res;
+}
+
+/** آخر قائمة ناجحة لسيرفرات البوت حتى لا يبدو البوت غائباً عند فشل مؤقت */
+let lastBotGuildIds: Set<string> | null = null;
+
 /** يجلب سيرفرات المستخدم مع ذاكرة مؤقتة لتجنب تجاوز حد Discord API */
 export async function getUserGuilds(
   accessToken: string,
@@ -87,7 +101,7 @@ export async function getUserGuilds(
     return cached.data;
   }
 
-  const res = await fetch(`${API_BASE}/users/@me/guilds`, {
+  const res = await discordFetch(`${API_BASE}/users/@me/guilds`, {
     headers: { Authorization: `Bearer ${accessToken}` },
     cache: "no-store"
   });
@@ -116,7 +130,7 @@ export async function getGuildMember(
   const cached = memberCache.get(cacheKey);
   if (cached && now < cached.expiresAt) return cached.data;
 
-  const res = await fetch(`${API_BASE}/guilds/${guildId}/members/${userId}`, {
+  const res = await discordFetch(`${API_BASE}/guilds/${guildId}/members/${userId}`, {
     headers: botHeaders(),
     cache: "no-store"
   });
@@ -136,16 +150,17 @@ export async function getBotGuildIds(): Promise<Set<string>> {
   let after = "0";
   // ديسكورد يعيد 200 سيرفر كحد أقصى بالطلب الواحد
   for (;;) {
-    const res = await fetch(`${API_BASE}/users/@me/guilds?limit=200&after=${after}`, {
+    const res = await discordFetch(`${API_BASE}/users/@me/guilds?limit=200&after=${after}`, {
       headers: botHeaders(),
       next: { revalidate: 60 } // كاش لمدة دقيقة
     });
-    if (!res.ok) break;
+    if (!res.ok) return lastBotGuildIds ?? ids;
     const data: { id: string }[] = await res.json();
     data.forEach((g) => ids.add(g.id));
     if (data.length < 200) break;
     after = data[data.length - 1].id;
   }
+  lastBotGuildIds = ids;
   return ids;
 }
 
