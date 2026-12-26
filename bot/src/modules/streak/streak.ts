@@ -1,14 +1,29 @@
-import { EmbedBuilder, Message } from "discord.js";
+import { AttachmentBuilder, EmbedBuilder, Message } from "discord.js";
 import { IGuildConfig, StreakUser } from "@thez/shared";
 import { ExtendedClient } from "../../client";
 import { getGuildConfig } from "../../utils/guildConfig";
 import { logError } from "../../utils/logger";
+import { ICONS } from "./icons";
 
 const HOUR = 3_600_000;
 const busy = new Set<string>();
 
-const card = (title: string, color: number, lines: string[]) =>
-  new EmbedBuilder().setColor(color).setTitle(title).setDescription(lines.join("\n"));
+type Icon = keyof typeof ICONS;
+
+/** رسالة بأيقونة بجانب العنوان، مع أيقونة الحماية في التذييل عند الحاجة */
+function card(icon: Icon, title: string, color: number, lines: string[], shieldsLeft?: number) {
+  const file = (name: Icon) => new AttachmentBuilder(Buffer.from(ICONS[name], "base64"), { name: `${name}.png` });
+  const embed = new EmbedBuilder()
+    .setColor(color)
+    .setAuthor({ name: title, iconURL: `attachment://${icon}.png` })
+    .setDescription(lines.join("\n"));
+  const files = [file(icon)];
+  if (shieldsLeft !== undefined) {
+    embed.setFooter({ text: `الحمايات المتبقية: ${shieldsLeft}`, iconURL: "attachment://shield.png" });
+    files.push(file("shield"));
+  }
+  return { embeds: [embed], files };
+}
 
 /** اليوم حسب توقيت السيرفر (YYYY-MM-DD) */
 const dayKey = (now: number, offset: number) => new Date(now + offset * HOUR).toISOString().slice(0, 10);
@@ -29,11 +44,13 @@ export async function handleStreakMessage(message: Message, config: IGuildConfig
     const now = Date.now();
     const today = dayKey(now, settings.utcOffset);
     const record = await StreakUser.findOne({ guildId, userId });
-    const reply = (embed: EmbedBuilder) =>
-      message.reply({ embeds: [embed.setThumbnail(message.author.displayAvatarURL())], allowedMentions: { parse: [] } });
+    const reply = (payload: ReturnType<typeof card>) => {
+      payload.embeds[0].setThumbnail(message.author.displayAvatarURL());
+      return message.reply({ ...payload, allowedMentions: { parse: [] } });
+    };
 
     if (record?.lastDay === today && record.count > 0) {
-      await reply(card("الستريك محدث بالفعل", 0xf0b132, [
+      await reply(card("already", "الستريك محدث بالفعل", 0xf0b132, [
         "تم تحديث الستريك خلال هذا اليوم", `<@${userId}>`, `الستريك الحالي: **${record.count}**`
       ]));
       return;
@@ -51,9 +68,8 @@ export async function handleStreakMessage(message: Message, config: IGuildConfig
       { $set: { count, best: Math.max(count, record?.best ?? 0), shieldsUsed: used, lastDay: today, lastAt: now, reminded: false } },
       { upsert: true }
     );
-    const lines = [`<@${userId}>`, `الستريك: **${count}**`];
-    if (settings.shields > 0) lines.push(`الحمايات المتبقية: **${Math.max(settings.shields - used, 0)}**`);
-    await reply(card("تم تحديث الستريك", 0x23a55a, lines));
+    const left = settings.shields > 0 ? Math.max(settings.shields - used, 0) : undefined;
+    await reply(card("updated", "تم تحديث الستريك", 0x23a55a, [`<@${userId}>`, `الستريك: **${count}**`], left));
   } catch (err) {
     logError("streak/message", err);
   } finally {
@@ -94,13 +110,13 @@ async function sweepGuild(client: ExtendedClient, guildId: string): Promise<void
     const part = remind.slice(i, i + 20);
     await channel.send({
       content: part.map((m) => `<@${m.userId}>`).join(" "),
-      embeds: [card("تذكير الستريك", 0xf23f43, part.map((m) => `<@${m.userId}> الستريك **${m.count}** وباقي ${m.hours} ساعة`))],
+      ...card("reminder", "تذكير الستريك", 0x4263d6, part.map((m) => `<@${m.userId}> الستريك **${m.count}** وباقي ${m.hours} ساعة`)),
       allowedMentions: { users: part.map((m) => m.userId) }
     });
   }
   for (let i = 0; i < failed.length; i += 20) {
     await channel.send({
-      embeds: [card("فشل الستريك", 0xda373c, failed.slice(i, i + 20).map((m) => `<@${m.userId}> خسر ستريك **${m.count}**`))],
+      ...card("failed", "فشل الستريك", 0xda373c, failed.slice(i, i + 20).map((m) => `<@${m.userId}> خسر ستريك **${m.count}**`)),
       allowedMentions: { parse: [] }
     });
   }
@@ -109,12 +125,10 @@ async function sweepGuild(client: ExtendedClient, guildId: string): Promise<void
   for (const m of failed) {
     // قد يكون الخاص مغلقاً عند العضو
     const user = await client.users.fetch(m.userId).catch(() => null);
-    await user?.send({
-      embeds: [card("فشل الستريك", 0xda373c, [
-        `انتهى الستريك الخاص بك في **${guildName}** عند **${m.count}**`,
-        `أرسل صورة أو ستيكر في <#${settings.channelId}> لتبدأ من جديد`
-      ])]
-    }).catch(() => null);
+    await user?.send(card("failed", "فشل الستريك", 0xda373c, [
+      `انتهى الستريك الخاص بك في **${guildName}** عند **${m.count}**`,
+      `أرسل صورة أو ستيكر في <#${settings.channelId}> لتبدأ من جديد`
+    ])).catch(() => null);
   }
 }
 
