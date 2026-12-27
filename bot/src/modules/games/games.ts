@@ -192,8 +192,8 @@ export async function handleGameMessage(message: Message, config: IGuildConfig):
     const ruleLimited = !!(rule?.roles.length || rule?.users.length);
     const ruleRole = !!rule?.roles.some((id) => member.roles.cache.has(id));
     // القيد الخاص باللعبة يحل محل الرتب العامة
-    if (ruleLimited ? !(allowedUser || ruleRole) : !hasRole(settings.roles)) return void (await deny("ما عندك صلاحية تشغيل هذه اللعبة"));
-    if (rule?.channels.length && !rule.channels.includes(channel.id)) return void (await deny("هذه اللعبة غير مسموحة في هذا الروم"));
+    if (ruleLimited ? !(allowedUser || ruleRole) : !hasRole(settings.roles)) return; // بدون صلاحية: يتجاهل البوت الرسالة بصمت
+    if (rule?.channels.length && !rule.channels.includes(channel.id)) return;
     const key = `${guild.id}:${game.id}`;
     const left = Math.ceil(((cooldowns.get(key) ?? 0) - Date.now()) / 1000);
     if (left > 0) return void (await deny(`انتظر ${left} ثانية قبل تشغيلها من جديد`));
