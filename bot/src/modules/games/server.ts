@@ -1,6 +1,7 @@
 import { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonInteraction, ButtonStyle, ComponentType, GuildTextBasedChannel, Message, User } from "discord.js";
 import { GameScore, IGamesConfig } from "@thez/shared";
 import { playersCard, pixelFlag } from "./scene";
+import { spinWheel } from "./wheel";
 
 const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -96,14 +97,13 @@ async function wheel(ctx: Ctx, players: User[], chooses: boolean) {
   const out = new Set<string>();
   const alive = () => players.filter((p) => !out.has(p.id));
   while (alive().length > 1) {
-    const sent = await ctx.channel.send("العجلة تلف");
-    // إضاءة متنقلة على اللاعبين ثم التوقف
-    let chosen = pick(alive());
-    for (let step = 0; step < 3; step++) {
-      chosen = pick(alive());
-      await sent.edit(image(await playersCard(ctx.settings, "العجلة تلف", players, out, chosen.id)));
-      await wait(1200);
-    }
+    const spinning = alive();
+    const chosen = pick(spinning);
+    const loading = await ctx.channel.send("العجلة تتجهز");
+    const spin = await spinWheel(spinning.map((p) => p.displayName), spinning.indexOf(chosen));
+    const sent = await loading.edit({ content: "العجلة تلف", files: [new AttachmentBuilder(spin.buffer, { name: "wheel.gif" })] });
+    await wait(spin.duration + 1200);
+    await sent.edit({ content: `وقفت العجلة على <@${chosen.id}>` });
     let victim = chosen;
     if (chooses && alive().length > 2) {
       const others = alive().filter((p) => p.id !== chosen.id);
