@@ -36,6 +36,7 @@ export default async function AutomodPage({ params }: { params: { guildId: strin
       maxRepeats: config?.automod?.antiRepeat?.maxRepeats ?? 4
     },
     badWords: config?.automod?.badWords ?? [],
+    badWordsMode: config?.automod?.badWordsMode ?? ("exact" as const),
     whitelistRoleIds: config?.automod?.whitelistRoleIds ?? [],
     whitelistChannelIds: config?.automod?.whitelistChannelIds ?? [],
     linkExemptRoleIds: config?.automod?.linkExemptRoleIds ?? [],

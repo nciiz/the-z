@@ -59,7 +59,7 @@ export default function AutomodForm({
     <div className="flex flex-col gap-6">
       <section className="card flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">🛡️ الرقابة التلقائية</h2>
+          <h2 className="text-lg font-bold">الرقابة التلقائية</h2>
           <Toggle
             checked={state.enabled}
             onChange={(v) => setState({ ...state, enabled: v })}
@@ -106,7 +106,7 @@ export default function AutomodForm({
 
       <section className="card flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">💬 منع السبام</h2>
+          <h2 className="text-lg font-bold">منع السبام</h2>
           <Toggle
             checked={state.antiSpam.enabled}
             onChange={(v) => setState({ ...state, antiSpam: { ...state.antiSpam, enabled: v } })}
@@ -141,7 +141,7 @@ export default function AutomodForm({
 
       <section className="card flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">🔔 منع الإشارات الكثيرة</h2>
+          <h2 className="text-lg font-bold">منع الإشارات الكثيرة</h2>
           <Toggle
             checked={state.antiMention.enabled}
             onChange={(v) => setState({ ...state, antiMention: { ...state.antiMention, enabled: v } })}
@@ -163,7 +163,7 @@ export default function AutomodForm({
 
       <section className="card flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">🔠 منع الأحرف الكبيرة (Caps)</h2>
+          <h2 className="text-lg font-bold">منع الأحرف الكبيرة (Caps)</h2>
           <Toggle
             checked={state.antiCaps.enabled}
             onChange={(v) => setState({ ...state, antiCaps: { ...state.antiCaps, enabled: v } })}
@@ -198,7 +198,7 @@ export default function AutomodForm({
 
       <section className="card flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">🔁 منع تكرار الأحرف</h2>
+          <h2 className="text-lg font-bold">منع تكرار الأحرف</h2>
           <Toggle
             checked={state.antiRepeat.enabled}
             onChange={(v) => setState({ ...state, antiRepeat: { ...state.antiRepeat, enabled: v } })}
@@ -219,7 +219,7 @@ export default function AutomodForm({
       </section>
 
       <section className="card flex flex-col gap-4">
-        <h2 className="text-lg font-bold">🤬 الكلمات الممنوعة</h2>
+        <h2 className="text-lg font-bold">الكلمات الممنوعة</h2>
         <div>
           <label className="label">كل كلمة في سطر منفصل</label>
           <textarea
@@ -229,10 +229,17 @@ export default function AutomodForm({
             placeholder={"كلمة1\nكلمة2\nكلمة3"}
           />
         </div>
+        <div>
+          <label className="label">طريقة المطابقة</label>
+          <select className="input" value={state.badWordsMode ?? "exact"} onChange={(e) => setState({ ...state, badWordsMode: e.target.value as "exact" | "contains" })}>
+            <option value="exact">حرفياً: الكلمة لحالها فقط (الأساسي)</option>
+            <option value="contains">مدمجة: حتى لو كانت داخل كلمة أخرى</option>
+          </select>
+        </div>
       </section>
 
       <section className="card flex flex-col gap-4">
-        <h2 className="text-lg font-bold">✅ الاستثناءات</h2>
+        <h2 className="text-lg font-bold">الاستثناءات</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <MultiSelect
             label="رتب مستثناة من كل أنظمة الرقابة"
@@ -252,7 +259,7 @@ export default function AutomodForm({
       </section>
 
       <section className="card flex flex-col gap-4">
-        <h2 className="text-lg font-bold">⚖️ العقوبات المخصصة</h2>
+        <h2 className="text-lg font-bold">العقوبات المخصصة</h2>
         <p className="text-sm text-gray-500">حدد عقوبة منفصلة لكل نوع من الانتهاكات. إذا لم يتم تحديد عقوبة، سيتم استخدام العقوبة العامة.</p>
         
         <div className="grid grid-cols-1 gap-4">
@@ -308,7 +315,7 @@ export default function AutomodForm({
       </section>
 
       <section className="card flex flex-col gap-4">
-        <h2 className="text-lg font-bold">⚖️ العقوبة العامة</h2>
+        <h2 className="text-lg font-bold">العقوبة العامة</h2>
         <p className="text-sm text-gray-500">العقوبة الافتراضية عندما لا يتم تحديد عقوبة مخصصة.</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
@@ -337,7 +344,7 @@ export default function AutomodForm({
       </section>
 
       <section className="card flex flex-col gap-4">
-        <h2 className="text-lg font-bold">🗑️ حذف تلقائي للرسائل</h2>
+        <h2 className="text-lg font-bold">حذف تلقائي للرسائل</h2>
         <div>
           <label className="label">حذف رسالة تأكيد clear chat بعد (ثواني)</label>
           <input

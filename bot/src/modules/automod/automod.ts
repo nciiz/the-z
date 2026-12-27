@@ -129,10 +129,12 @@ export async function handleAutoMod(
 
   if (!violation && automod.badWords?.length) {
     const normalizedContent = content.toLowerCase().replace(/[\u064B-\u065F\u0670]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ");
-    const tokens = normalizedContent.split(/\s+/).filter(Boolean);
+    // حرفياً (الافتراضي): الكلمة أو العبارة مستقلة. مدمجة: حتى لو كانت داخل كلمة أخرى
+    const padded = ` ${normalizedContent.trim()} `;
     const matched = automod.badWords.some((word) => {
-      const normalized = word?.trim().toLowerCase().replace(/[\u064B-\u065F\u0670]/g, "");
-      return normalized && (tokens.includes(normalized) || normalizedContent.includes(normalized));
+      const normalized = word?.trim().toLowerCase().replace(/[\u064B-\u065F\u0670]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+      if (!normalized) return false;
+      return automod.badWordsMode === "contains" ? padded.includes(normalized) : padded.includes(` ${normalized} `);
     });
     if (matched) violation = "badWords";
   }

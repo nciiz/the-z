@@ -359,6 +359,7 @@ export interface IGuildConfig {
     antiCaps: { enabled: boolean; percentThreshold: number; minLength: number };
     antiRepeat: { enabled: boolean; maxRepeats: number };
     badWords: string[];
+    badWordsMode?: "exact" | "contains";
     whitelistRoleIds: string[];
     whitelistChannelIds: string[];
     /**
