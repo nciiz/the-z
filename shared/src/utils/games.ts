@@ -13,7 +13,7 @@ export const SERVER_GAMES = [
 ] as const;
 
 /** قيود خاصة بلعبة: القائمة الفارغة تعني بدون قيد، والصفر يعني القيمة العامة */
-export interface IGameRule { roles: string[]; users: string[]; channels: string[]; cooldown: number; points: number; seconds: number }
+export interface IGameRule { roles: string[]; users: string[]; channels: string[]; cooldown: number; points: number; seconds: number; color?: string; background?: string }
 
 export interface IGamesConfig {
   roles?: string[]; rules?: Record<string, IGameRule>;

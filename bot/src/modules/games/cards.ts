@@ -1,5 +1,6 @@
 import { createCanvas, loadImage, SKRSContext2D } from "@napi-rs/canvas";
 import { IGamesConfig } from "@thez/shared";
+import { paintBackground } from "./themes";
 import { ensureFontLoaded } from "../../utils/fonts";
 
 const load = (src?: string) =>
@@ -9,17 +10,7 @@ async function base(settings: IGamesConfig, title: string) {
   const canvas = createCanvas(900, 400);
   const ctx = canvas.getContext("2d");
   const font = await ensureFontLoaded();
-  const background = await load(settings.background);
-  ctx.fillStyle = "#171a21";
-  ctx.fillRect(0, 0, 900, 400);
-  if (background) {
-    const scale = Math.max(900 / background.width, 400 / background.height);
-    ctx.drawImage(background, (900 - background.width * scale) / 2, (400 - background.height * scale) / 2, background.width * scale, background.height * scale);
-    ctx.fillStyle = "rgba(15,17,22,0.65)";
-    ctx.fillRect(0, 0, 900, 400);
-  }
-  ctx.fillStyle = settings.accent;
-  ctx.fillRect(0, 0, 900, 10);
+  await paintBackground(ctx, settings, 900, 400);
   text(ctx, font, title, 450, 65, 30, "#c3c9d4");
   return { canvas, ctx, font };
 }

@@ -31,6 +31,8 @@ export async function saveGames(guildId: string, _prev: Result, form: FormData):
   const rules = Object.fromEntries([...MINI_GAMES, ...SERVER_GAMES].map(({ id }) => [id, {
     roles: ids(`rule_${id}_roles`), channels: ids(`rule_${id}_channels`),
     users: String(form.get(`rule_${id}_users`) ?? "").match(/\d{17,20}/g) ?? [],
+    color: /^#[0-9a-f]{6}$/i.test(String(form.get(`rule_${id}_color`) ?? "")) ? String(form.get(`rule_${id}_color`)) : "",
+    background: String(form.get(`rule_${id}_background`) ?? "").startsWith("https://") ? String(form.get(`rule_${id}_background`)) : "",
     cooldown: bounded(`rule_${id}_cooldown`, 3600), points: bounded(`rule_${id}_points`, 100), seconds: bounded(`rule_${id}_seconds`, 120)
   }]));
   const games = {

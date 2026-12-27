@@ -3,6 +3,7 @@ import { DEFAULT_GAMES, GameScore, IGameScore, IGamesConfig, IGuildConfig, MINI_
 import { playServerGame } from "./server";
 import { logError } from "../../utils/logger";
 import { challengeCard, menuCard, winnerCard } from "./cards";
+import { THEMES } from "./themes";
 import { generateLeaderboardCard } from "../leveling/rankCard";
 
 const WORDS = ["مدرسة", "حديقة", "طائرة", "مكتبة", "برتقال", "سيارة", "مفتاح", "نافذة", "جزيرة", "صحراء", "مهندس", "حاسوب", "شلال", "قطار", "بركان", "عصفور", "مصباح", "سفينة"];
@@ -200,7 +201,11 @@ export async function handleGameMessage(message: Message, config: IGuildConfig):
   }
   if (active.has(channel.id)) return;
   if (rule?.cooldown) cooldowns.set(`${guild.id}:${game.id}`, Date.now() + rule.cooldown * 1000);
-  const own: IGamesConfig = { ...settings, points: rule?.points || settings.points, seconds: rule?.seconds || settings.seconds };
+  // هوية اللعبة، ويمكن تغيير لونها وخلفيتها من لوحة التحكم
+  const own: IGamesConfig & { theme: string } = {
+    ...settings, theme: game.id,
+    accent: rule?.color || THEMES[game.id]?.color || settings.accent,
+    background: rule?.background || settings.background, points: rule?.points || settings.points, seconds: rule?.seconds || settings.seconds };
   active.add(channel.id);
   // لا ننتظر الجولة حتى لا تتوقف معالجة الرسالة
   const words = settings.words.length >= 5 ? settings.words : WORDS;

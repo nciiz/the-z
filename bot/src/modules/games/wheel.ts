@@ -1,12 +1,12 @@
-import { createCanvas, loadImage, SKRSContext2D } from "@napi-rs/canvas";
+import { createCanvas, SKRSContext2D } from "@napi-rs/canvas";
 import { IGamesConfig } from "@thez/shared";
+import { paintBackground, THEMES } from "./themes";
 import { ensureFontLoaded } from "../../utils/fonts";
 import { encodeGif, GifFrame, toIndexed } from "./gif";
 
 const WIDTH = 600, HEIGHT = 460;
 const D = 340, R = D / 2, LEFT = (WIDTH - D) / 2, TOP = 100;
 const FRAMES = 24, DELAY = 110;
-const COLORS = ["#3366cc", "#cc3333", "#339966", "#cc9933", "#6633cc", "#339999"];
 
 /** عجلة متحركة بنفس تصميم بطاقات الألعاب تقف على اللاعب المختار */
 export async function spinWheel(settings: IGamesConfig, title: string, names: string[], winner: number) {
@@ -19,23 +19,13 @@ export async function spinWheel(settings: IGamesConfig, title: string, names: st
     ctx.fillText(value, x, y, max);
   };
 
-  const exact = ["#171a21", settings.accent, ...COLORS, "#333333"];
+  const theme = THEMES[(settings as { theme?: string }).theme ?? ""];
+  const COLORS = theme === THEMES.wheel ? ["#991b1b", "#27272a", "#dc2626", "#52525b", "#7f1d1d", "#3f3f46"] : ["#b91c1c", "#1f2937", "#15803d", "#a16207", "#7c2d12", "#334155"];
+  const exact = [theme?.bg ?? "#171a21", theme?.soft ?? "#242831", settings.accent, ...COLORS, "#333333"];
   // الخلفية ثابتة: نفس ألوان وخلفية باقي الصور
   const base = createCanvas(WIDTH, HEIGHT);
   const bctx = base.getContext("2d");
-  bctx.fillStyle = "#171a21";
-  bctx.fillRect(0, 0, WIDTH, HEIGHT);
-  if (/^https:\/\//.test(settings.background)) {
-    const bg = await loadImage(settings.background).catch(() => null);
-    if (bg) {
-      const scale = Math.max(WIDTH / bg.width, HEIGHT / bg.height);
-      bctx.drawImage(bg, (WIDTH - bg.width * scale) / 2, (HEIGHT - bg.height * scale) / 2, bg.width * scale, bg.height * scale);
-      bctx.fillStyle = "rgba(15,17,22,0.65)";
-      bctx.fillRect(0, 0, WIDTH, HEIGHT);
-    }
-  }
-  bctx.fillStyle = settings.accent;
-  bctx.fillRect(0, 0, WIDTH, 8);
+  await paintBackground(bctx, settings, WIDTH, HEIGHT);
   text(bctx, title, WIDTH / 2, 50, 30, WIDTH - 40);
   const background = toIndexed(bctx.getImageData(0, 0, WIDTH, HEIGHT).data, exact);
 

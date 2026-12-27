@@ -1,6 +1,7 @@
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { User } from "discord.js";
 import { IGamesConfig } from "@thez/shared";
+import { paintBackground } from "./themes";
 import { ensureFontLoaded } from "../../utils/fonts";
 
 /** صورة اللاعبين: المقصى باهت وعليه X، وصاحب الدور حوله إطار */
@@ -10,10 +11,7 @@ export async function playersCard(settings: IGamesConfig, title: string, players
   const canvas = createCanvas(900, 110 + rows * 160);
   const ctx = canvas.getContext("2d");
   const font = await ensureFontLoaded();
-  ctx.fillStyle = "#171a21";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = settings.accent;
-  ctx.fillRect(0, 0, 900, 10);
+  await paintBackground(ctx, settings, 900, canvas.height);
   ctx.textAlign = "center";
   ctx.direction = "rtl";
   ctx.fillStyle = "#ffffff";

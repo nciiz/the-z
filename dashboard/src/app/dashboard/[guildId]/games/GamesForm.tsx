@@ -56,6 +56,8 @@ export default function GamesForm({ guildId, value, channels, list, roles }: {
                     <Checks name={`rule_${g.id}_roles`} items={roles} selected={rule?.roles ?? []} hint="رتب تقدر تشغلها" />
                     <Checks name={`rule_${g.id}_channels`} items={channels} selected={rule?.channels ?? []} hint="رومات اللعبة (من رومات الألعاب)" />
                     <label className="block text-sm">أعضاء مسموحين (آيدي)<textarea className="input mt-1" dir="ltr" rows={2} name={`rule_${g.id}_users`} defaultValue={rule?.users.join("\n")} /></label>
+                    <label className="block text-sm">لون اللعبة (اتركه فارغاً للونها الأصلي)<input className="input mt-1" dir="ltr" name={`rule_${g.id}_color`} placeholder="#3b82f6" pattern="#[0-9a-fA-F]{6}" defaultValue={rule?.color} /></label>
+                    <label className="block text-sm">خلفية خاصة باللعبة<input className="input mt-1" dir="ltr" name={`rule_${g.id}_background`} placeholder="https://" defaultValue={rule?.background} /></label>
                     <div className="grid grid-cols-3 gap-2">
                       {([["cooldown", "انتظار (ثانية)"], ["points", "النقاط"], ["seconds", "وقت الإجابة"]] as const).map(([key, label]) => (
                         <label key={key} className="block text-xs">{label}<input className="input mt-1" type="number" min={0} name={`rule_${g.id}_${key}`} defaultValue={rule?.[key] || ""} placeholder="عام" /></label>
