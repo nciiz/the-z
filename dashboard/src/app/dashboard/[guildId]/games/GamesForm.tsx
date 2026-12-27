@@ -5,9 +5,10 @@ import type { IGamesConfig } from "@thez/shared";
 import { saveGames, type Result } from "./actions";
 
 export default function GamesForm({ guildId, value, channels, list }: {
-  guildId: string; value: IGamesConfig; channels: { id: string; name: string }[]; list: { id: string; name: string }[];
+  guildId: string; value: IGamesConfig; channels: { id: string; name: string }[]; list: { id: string; name: string; about: string }[];
 }) {
   const [result, action] = useFormState<Result, FormData>(saveGames.bind(null, guildId), null);
+  const prefix = value.prefix || "!";
   return (
     <form action={action} className="card space-y-4">
       <label className="flex items-center gap-2"><input type="checkbox" name="enabled" defaultChecked={value.enabled} />تفعيل الألعاب</label>
@@ -17,10 +18,23 @@ export default function GamesForm({ guildId, value, channels, list }: {
           {channels.map((c) => <label key={c.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="channels" value={c.id} defaultChecked={value.channels.includes(c.id)} /># {c.name}</label>)}
         </div>
       </fieldset>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block text-sm">بادئة الألعاب<input className="input mt-1" dir="ltr" name="prefix" maxLength={3} defaultValue={prefix} required /></label>
+        <label className="block text-sm">وقت الانضمام للألعاب الجماعية بالثواني<input className="input mt-1" type="number" name="lobby" min={10} max={120} defaultValue={value.lobbySeconds ?? 30} /></label>
+      </div>
       <fieldset>
-        <legend className="label">الألعاب (اكتب اسم اللعبة بالروم لتبدأ)</legend>
-        <div className="grid gap-2 sm:grid-cols-4">
-          {list.map((g) => <label key={g.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name={`game_${g.id}`} defaultChecked={!value.disabled.includes(g.id)} />{g.name}</label>)}
+        <legend className="label">الألعاب</legend>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {list.map((g) => (
+            <label key={g.id} className="flex cursor-pointer items-start gap-3 rounded-md border border-[var(--border-color)] p-3 has-[:checked]:border-[var(--accent-primary)] has-[:checked]:bg-[var(--bg-tertiary)]">
+              <input type="checkbox" className="mt-1" name={`game_${g.id}`} defaultChecked={!value.disabled.includes(g.id)} />
+              <span>
+                <span className="block font-bold">{g.name}</span>
+                <span className="block text-xs text-[var(--text-secondary)]">{g.about}</span>
+                <code className="mt-1 inline-block text-xs text-[var(--text-muted)]">{prefix}{g.name}</code>
+              </span>
+            </label>
+          ))}
         </div>
       </fieldset>
       <div className="grid gap-4 sm:grid-cols-2">

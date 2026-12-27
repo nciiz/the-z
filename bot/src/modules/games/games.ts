@@ -5,7 +5,20 @@ import { challengeCard, winnerCard } from "./cards";
 
 const WORDS = ["مدرسة", "حديقة", "طائرة", "مكتبة", "برتقال", "سيارة", "مفتاح", "نافذة", "جزيرة", "صحراء", "مهندس", "حاسوب", "شلال", "قطار", "بركان", "عصفور", "مصباح", "سفينة"];
 const COLORS: [string, string][] = [["احمر", "#e03131"], ["ازرق", "#1c64f2"], ["اخضر", "#2f9e44"], ["اصفر", "#f5d000"], ["برتقالي", "#f76707"], ["بنفسجي", "#7b2cbf"], ["وردي", "#f06595"], ["بني", "#8d5524"], ["اسود", "#000000"], ["ابيض", "#ffffff"]];
-const FLAGS: [string, string][] = [["jo", "الاردن"], ["sa", "السعودية"], ["eg", "مصر"], ["ps", "فلسطين"], ["iq", "العراق"], ["sy", "سوريا"], ["lb", "لبنان"], ["ae", "الامارات"], ["kw", "الكويت"], ["qa", "قطر"], ["ma", "المغرب"], ["dz", "الجزائر"], ["tn", "تونس"], ["tr", "تركيا"], ["jp", "اليابان"], ["br", "البرازيل"], ["fr", "فرنسا"], ["de", "المانيا"], ["it", "ايطاليا"], ["ca", "كندا"]];
+/** كل دول العالم، والأسماء العربية من قاعدة بيانات اللغات في Node */
+const regionNames = new Intl.DisplayNames(["ar"], { type: "region" });
+export const FLAGS: [string, string][] = "ad ae af ag al am ao ar at au az ba bb bd be bf bg bh bi bj bn bo br bs bt bw by bz ca cd cf cg ch ci cl cm cn co cr cu cv cy cz de dj dk dm do dz ec ee eg er es et fi fj fm fr ga gb gd ge gh gm gn gq gr gt gw gy hn hr ht hu id ie in iq ir is it jm jo jp ke kg kh ki km kn kp kr kw kz la lb lc li lk lr ls lt lu lv ly ma mc md me mg mh mk ml mm mn mr mt mu mv mw mx my mz na ne ng ni nl no np nr nz om pa pe pg ph pk pl ps pt pw py qa ro rs ru rw sa sb sc sd se sg si sk sl sm sn so sr ss st sv sy sz td tg th tj tl tm tn to tr tt tv tz ua ug us uy uz va vc ve vn vu ws ye za zm zw".split(" ").map((code) => [code, regionNames.of(code.toUpperCase())!]);
+const ALIASES: Record<string, string[]> = {
+  us: ["امريكا"], gb: ["بريطانيا", "انجلترا"], ae: ["الامارات"], ps: ["فلسطين"], mm: ["بورما", "ميانمار"],
+  ci: ["ساحل العاج"], cd: ["الكونغو الديمقراطيه"], cg: ["الكونغو"], sz: ["سوازيلاند"], nl: ["هولندا"]
+};
+
+/** يقبل الاسم مع "ال" أو بدونها ومع الأسماء الشائعة */
+export function sameCountry(input: string, code: string, name: string): boolean {
+  const bare = (v: string) => normalize(v).replace(/^ال/, "");
+  return [name, ...(ALIASES[code] ?? [])].some((n) => bare(n) === bare(input));
+}
+
 const LETTERS: [string, string][] = [["ح", "ج"], ["س", "ش"], ["ص", "ض"], ["ط", "ظ"], ["ر", "ز"], ["ع", "غ"], ["د", "ذ"]];
 
 const active = new Set<string>();
@@ -13,10 +26,10 @@ const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.
 const shuffle = <T>(list: T[]) => list.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 
 /** توحيد الحروف العربية حتى لا يخسر اللاعب بسبب همزة أو تاء مربوطة */
-const normalize = (value: string) =>
+export const normalize = (value: string) =>
   value.trim().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ");
 
-interface Challenge { title: string; body: string; answer: string; swatch?: string; image?: string }
+interface Challenge { code?: string; title: string; body: string; answer: string; swatch?: string; image?: string }
 
 function typedChallenge(id: string, words: string[]): Challenge {
   const word = pick(words);
@@ -42,7 +55,7 @@ function typedChallenge(id: string, words: string[]): Challenge {
     }
     case "flags": {
       const [code, name] = pick(FLAGS);
-      return { title: "علم أي دولة", body: "", answer: name, image: `https://flagcdn.com/w640/${code}.png` };
+      return { title: "علم أي دولة", body: "", code, answer: name, image: `https://flagcdn.com/w640/${code}.png` };
     }
     case "reveal": return { title: "خمن الكلمة، الحروف تنكشف تدريجياً", body: [...word].map(() => "_").join(" "), answer: word };
     default: return { title: "اكتب الكلمة بأسرع وقت", body: word, answer: word };
@@ -51,7 +64,7 @@ function typedChallenge(id: string, words: string[]): Challenge {
 
 const file = (buffer: Buffer) => ({ files: [new AttachmentBuilder(buffer, { name: "game.png" })] });
 
-async function award(channel: GuildTextBasedChannel, settings: IGamesConfig, user: User, startedAt: number) {
+export async function award(channel: GuildTextBasedChannel, settings: IGamesConfig, user: User, startedAt: number) {
   const guildId = channel.guild.id;
   const old = await GameScore.findOne({ guildId, userId: user.id });
   const total = (old?.points ?? 0) + settings.points;
@@ -76,7 +89,7 @@ async function playTyped(channel: GuildTextBasedChannel, settings: IGamesConfig,
     }, ((step + 1) * settings.seconds * 1000) / (order.length + 1))));
   }
   const found = await channel.awaitMessages({
-    filter: (m) => !m.author.bot && normalize(m.content) === normalize(c.answer),
+    filter: (m) => !m.author.bot && (c.code ? sameCountry(m.content, c.code, c.answer) : normalize(m.content) === normalize(c.answer)),
     max: 1, time: settings.seconds * 1000
   });
   timers.forEach(clearTimeout);
@@ -134,7 +147,9 @@ export async function handleGameMessage(message: Message, config: IGuildConfig):
   const settings = { ...DEFAULT_GAMES, ...config.games };
   if (!settings.enabled || !message.guild || !settings.channels.includes(message.channelId)) return;
   const channel = message.channel as GuildTextBasedChannel;
-  const word = normalize(message.content);
+  const prefix = settings.prefix || "!";
+  if (!message.content.startsWith(prefix)) return;
+  const word = normalize(message.content.slice(prefix.length).replace(/<@!?\d+>/g, ""));
 
   if (word === "نقاط") {
     const top = ((await GameScore.find({ guildId: message.guild.id }).lean()) as IGameScore[]).sort((a, b) => b.points - a.points).slice(0, 10);
