@@ -1,3 +1,4 @@
+import { logEvent } from "../logging/logger";
 import { ChannelType, GuildMember, GuildTextBasedChannel, Message, VoiceChannel } from "discord.js";
 import { ExtendedClient } from "../../client";
 import { ILevelUser, IGuildConfig, LevelUser, levelFromTotalXp, LiveDoc } from "@thez/shared";
@@ -92,6 +93,7 @@ async function announceLevelUp(
   });
 
   await targetChannel.send(payload as any).catch(() => {});
+  await logEvent(client, member.guild.id, "leveling", "ارتفاع مستوى", [`العضو: <@${userId}>`, `المستوى: **${newLevel}**`], 0x23a55a, { targetId: userId });
 }
 
 /** يمنح مكافآت الرتب المستحقة عند الترقية، ويزيل الرتب الأقل إن كان removePrevious مفعّلاً */

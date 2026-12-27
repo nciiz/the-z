@@ -1,3 +1,4 @@
+import { logEvent } from "../logging/logger";
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder, Message } from "discord.js";
 import { Suggestion, createNotification } from "@thez/shared";
 import { getGuildConfig } from "../../utils/guildConfig";
@@ -44,6 +45,7 @@ export async function handleSuggestionMessage(message: Message): Promise<boolean
 
   try {
     await Suggestion.create(suggestionData as any);
+    await logEvent(message.client as any, message.guild.id, "suggestions", "اقتراح جديد", [`العضو: <@${message.author.id}>`, content.slice(0, 1500)], 0x4263d6, { targetId: message.author.id });
     await createNotification(
       message.guild.id,
       "suggestion",

@@ -1,3 +1,4 @@
+import { logEvent } from "../logging/logger";
 import { AttachmentBuilder, EmbedBuilder, Message } from "discord.js";
 import { IGuildConfig, StreakUser } from "@thez/shared";
 import { ExtendedClient } from "../../client";
@@ -98,6 +99,7 @@ async function sweepGuild(client: ExtendedClient, guildId: string): Promise<void
       } else {
         await StreakUser.findOneAndUpdate(filter, { $set: { count: 0, shieldsUsed: 0, reminded: false } });
         failed.push({ userId: r.userId, count: r.count });
+        await logEvent(client, guildId, "streak", "فشل ستريك", [`العضو: <@${r.userId}>`, `وصل إلى: **${r.count}**`], 0xda373c, { targetId: r.userId });
       }
     } else if (!r.reminded && idle >= settings.reminderAfterHours * HOUR) {
       await StreakUser.findOneAndUpdate(filter, { $set: { reminded: true } });

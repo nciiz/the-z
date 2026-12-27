@@ -1,3 +1,4 @@
+import { localizeLogEmbed } from "./format";
 import { BaseMessageOptions, EmbedBuilder } from "discord.js";
 import { ExtendedClient } from "../../client";
 import { getGuildConfig } from "../../utils/guildConfig";
@@ -65,9 +66,9 @@ export async function sendLog(
     const channelId = (gConfig.logging.channels as any)?.[key];
 
     // تحسين الـ embed
-    embed.setColor(botConfig.defaultColor);
+    if (embed.data.color === undefined) embed.setColor(botConfig.defaultColor);
     if (!embed.data.timestamp) embed.setTimestamp();
-    if (!embed.data.footer?.text) embed.setFooter({ text: `The Z · ${key}` });
+    localizeLogEmbed(embed, String(key));
 
     const metadata = [
       ["المنفّذ", options?.executorId ? `${options.executorTag ?? "عضو"} (${options.executorId})` : undefined],
@@ -80,8 +81,14 @@ export async function sendLog(
       ["بعد", options?.after]
     ] as const;
     const existingNames = new Set((embed.data.fields ?? []).map((field) => field.name));
+    const covered: Record<string, string[]> = {
+      "المنفّذ": ["المشرف", "حظره", "أنشأه", "المنشئ", "حذفه", "عدّله", "فك الحظر"],
+      "العضو المتأثر": ["العضو", "الكاتب"], "القناة": ["الروم"]
+    };
+    for (const [name, others] of Object.entries(covered)) if (others.some((o) => existingNames.has(o))) existingNames.add(name);
     for (const [name, rawValue] of metadata) {
-      const value = trimField(rawValue);
+      // البيانات الخام (كائنات) تبقى في قاعدة البيانات ولا تُعرض
+      const value = typeof rawValue === "object" ? undefined : trimField(rawValue);
       if (value && !existingNames.has(name) && (embed.data.fields?.length ?? 0) < 25) {
         embed.addFields({ name, value, inline: name !== "السبب" });
       }
@@ -167,4 +174,13 @@ export async function sendMediaLog(
   }
 
   await sendLog(client, guildId, key, embed, { files }, options);
+}
+
+/** سجل مختصر موحد للأحداث الخاصة بأنظمة البوت */
+export function logEvent(
+  client: ExtendedClient, guildId: string, key: LogChannelKey, title: string, lines: string[],
+  color = 0x4263d6, options?: LogOptions
+) {
+  const embed = new EmbedBuilder().setColor(color).setTitle(title).setDescription(lines.join("\n").slice(0, 4000));
+  return sendLog(client, guildId, key, embed, undefined, options);
 }

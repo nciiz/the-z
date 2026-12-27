@@ -30,7 +30,10 @@ export default async function LoggingPage({ params }: { params: { guildId: strin
       access: config?.logging?.channels?.access ?? "",
       leveling: config?.logging?.channels?.leveling ?? "",
       jail: config?.logging?.channels?.jail ?? "",
-      reactionroles: config?.logging?.channels?.reactionroles ?? ""
+      reactionroles: config?.logging?.channels?.reactionroles ?? "",
+      tickets: config?.logging?.channels?.tickets ?? "",
+      streak: config?.logging?.channels?.streak ?? "",
+      gifblock: config?.logging?.channels?.gifblock ?? ""
     },
     customChannels: {
       messages: Array.isArray(config?.logging?.customChannels?.messages) ? config.logging.customChannels.messages : [],

@@ -2,6 +2,7 @@ import { Guild, GuildMember } from "discord.js";
 import { JailUser, LiveDoc, IGuildConfig } from "@thez/shared";
 import { ExtendedClient } from "../../client";
 import { getGuildConfig } from "../../utils/guildConfig";
+import { logEvent } from "../logging/logger";
 import { logError } from "../../utils/logger";
 import { recordModerationLog } from "../moderation/auditLog";
 
@@ -64,6 +65,7 @@ export function startJailExpiryInterval(client: ExtendedClient): void {
           action: "unjail",
           reason: "انتهاء مدة السجن تلقائياً"
         });
+        await logEvent(client, record.guildId, "jail", "انتهاء مدة السجن", [`العضو: <@${record.userId}>`], 0x23a55a, { targetId: record.userId });
       }
     } catch (err) {
       logError("jail-expiry-scan", err);

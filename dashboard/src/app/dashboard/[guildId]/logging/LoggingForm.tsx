@@ -46,7 +46,9 @@ const CHANNEL_FIELDS: { key: LoggingChannelKey; label: string; icon: keyof typeo
   { key: "other", label: "أخرى", icon: "List" },
   { key: "invites", label: "الدعوات", icon: "ExternalLink" },
   { key: "suggestions", label: "الاقتراحات", icon: "Lightbulb" },
-  { key: "access", label: "إدارة الوصول", icon: "KeyRound" },
+  { key: "tickets", label: "التذاكر", icon: "MessageSquare" },
+  { key: "streak", label: "الستريك", icon: "Zap" },
+  { key: "gifblock", label: "حظر GIF", icon: "Shield" },
   { key: "leveling", label: "المستويات", icon: "Zap" },
   { key: "jail", label: "السجن", icon: "UserX" },
   { key: "reactionroles", label: "رولات الرياكشن", icon: "Smile" }

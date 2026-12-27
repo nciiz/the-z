@@ -31,8 +31,21 @@ export async function runAction(guildId: string, _prev: Result, form: FormData):
   const channelId = get("channelId");
   const num = Number(get("number"));
   const type = get("type");
-  const log = (action: string, target: string, reason?: string) =>
-    ModerationLog.create({ guildId, userId: target, moderatorId, action, reason });
+  const NAMES: Record<string, string> = { warn: "تحذير", unjail: "فك سجن", unban: "فك حظر", lock: "قفل روم", unlock: "فتح روم", slowmode: "وضع بطيء", clear: "مسح رسائل" };
+  const log = async (action: string, target: string, reason?: string) => {
+    await ModerationLog.create({ guildId, userId: target, moderatorId, action, reason });
+    const config = await GuildConfig.findOne({ guildId }).lean();
+    const logChannel = config?.logging?.enabled ? config.logging.channels?.moderation : undefined;
+    if (!logChannel) return;
+    const isChannel = ["lock", "unlock", "slowmode", "clear"].includes(action);
+    await api(`/channels/${logChannel}/messages`, "POST", {
+      allowed_mentions: { parse: [] },
+      embeds: [{
+        title: NAMES[action] ?? action, color: 0x4263d6, timestamp: new Date().toISOString(), footer: { text: "من لوحة التحكم" },
+        description: [`${isChannel ? `الروم: <#${target}>` : `العضو: <@${target}>`}`, `المشرف: <@${moderatorId}>`, reason ? `السبب: ${reason}` : ""].filter(Boolean).join("\n")
+      }]
+    }).catch(() => null); // فشل السجل لا يلغي الإجراء المنفذ
+  };
   const needUser = () => { if (!isId(userId)) throw new Error("آيدي العضو غير صحيح"); };
   const needNumber = (min: number, max: number) => {
     if (!get("number") || !Number.isInteger(num) || num < min || num > max) throw new Error(`اكتب رقم بين ${min} و ${max}`);

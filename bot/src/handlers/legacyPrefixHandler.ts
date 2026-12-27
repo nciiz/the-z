@@ -1,3 +1,4 @@
+import { logEvent } from "../modules/logging/logger";
 import { checkCommandPermission } from "../utils/permissions";
 import { Message, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, GuildMember } from "discord.js";
 import { ExtendedClient } from "../client";
@@ -287,6 +288,10 @@ export async function handleLegacyPrefixCommands(
       reason: "prefix jail",
       ...(durationMinutes > 0 ? { durationMinutes } : {})
     });
+    await logEvent(client, message.guild!.id, "jail", "سجن عضو", [
+      `العضو: <@${targetId}>`, `المشرف: <@${message.author.id}>`,
+      `المدة: ${durationMinutes > 0 ? `${durationMinutes} دقيقة` : "غير محددة"}`
+    ], 0xda373c, { executorId: message.author.id, targetId });
     return true;
   }
 
@@ -369,6 +374,7 @@ export async function handleLegacyPrefixCommands(
       action: "unjail",
       reason: "prefix unjail"
     });
+    await logEvent(client, message.guild!.id, "jail", "فك سجن", [`العضو: <@${targetId}>`, `المشرف: <@${message.author.id}>`], 0x23a55a, { executorId: message.author.id, targetId });
     return true;
   }
 

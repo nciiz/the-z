@@ -1,3 +1,4 @@
+import { logEvent } from "../logging/logger";
 import {
   ActionRowBuilder,
   AttachmentBuilder,
@@ -185,6 +186,7 @@ async function createTicketChannel(
       permissionOverwrites: overwrites
     }) as TextChannel;
     await Ticket.create({ guildId: guild.id, channelId: channel.id, categoryKey: category.key, ownerId: member.id, number, status: "open", answers });
+    await logEvent(guild.client as ExtendedClient, guild.id, "tickets", "فتح تذكرة", [`التذكرة: <#${channel.id}> (#${number})`, `العضو: <@${member.id}>`], 0x23a55a, { targetId: member.id });
     await sendTicketWelcome(channel, member, category, answers);
     await createNotification(guild.id, "ticket", `تذكرة جديدة #${number}`, `${member.user.tag} فتح تذكرة في ${category.name ?? category.key}`).catch(() => null);
     return channel;
@@ -419,6 +421,7 @@ async function handleTicketClaim(interaction: ButtonInteraction, client: Extende
   // استلام التذكرة
   ticket.claimedBy = member.id;
   await ticket.save();
+  await logEvent(member.client as ExtendedClient, member.guild.id, "tickets", "استلام تذكرة", [`التذكرة: #${ticket.number}`, `المستلم: <@${member.id}>`], 0x4263d6, { executorId: member.id });
 
   // تحديث الأزرار لعرض اسم المستلم
   const controlRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -627,6 +630,7 @@ export async function closeTicket(
   ticket.closedAt = new Date();
   ticket.closedReason = closedReason?.trim().slice(0, 500) || undefined;
   await ticket.save();
+  await logEvent(client, channel.guild.id, "tickets", "إغلاق تذكرة", [`التذكرة: #${ticket.number}`, `صاحبها: <@${ticket.ownerId}>`, `أغلقها: <@${closedById}>`, `السبب: ${ticket.closedReason ?? "غير محدد"}`], 0xda373c, { executorId: closedById, targetId: ticket.ownerId });
 
   await createNotification(
     channel.guild.id,

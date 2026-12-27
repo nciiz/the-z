@@ -71,7 +71,15 @@ const command: BotCommand = {
       { key: "server", name: "log-server" },
       { key: "roles", name: "log-roles" },
       { key: "channels", name: "log-channels" },
-      { key: "other", name: "other logs" }
+      { key: "other", name: "other logs" },
+      { key: "invites", name: "log-invites" },
+      { key: "jail", name: "log-jail" },
+      { key: "tickets", name: "log-tickets" },
+      { key: "leveling", name: "log-leveling" },
+      { key: "suggestions", name: "log-suggestions" },
+      { key: "reactionroles", name: "log-selfroles" },
+      { key: "streak", name: "log-streak" },
+      { key: "gifblock", name: "log-gifblock" }
     ];
 
     const createdChannels: { key: string; id: string; name: string }[] = [];

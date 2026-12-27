@@ -36,7 +36,10 @@ export class ExtendedClient extends Client {
         GatewayIntentBits.GuildMessageReactions,
         GatewayIntentBits.MessageContent,
         GatewayIntentBits.GuildVoiceStates,
-        GatewayIntentBits.GuildModeration
+        GatewayIntentBits.GuildModeration,
+        // مطلوبة لسجلات الدعوات والإيموجي والملصقات
+        GatewayIntentBits.GuildInvites,
+        GatewayIntentBits.GuildEmojisAndStickers
       ],
       // حدود الكاش لتقليل استهلاك الذاكرة على الاستضافات الصغيرة
       makeCache: Options.cacheWithLimits({ ...Options.DefaultMakeCacheSettings, MessageManager: 50, PresenceManager: 0 }),
