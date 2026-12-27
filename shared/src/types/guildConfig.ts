@@ -1,3 +1,4 @@
+import type { IGamesConfig } from "../utils/games";
 import type { IImageLayout, ImageKind } from "../utils/imageLayout";
 /**
  * أنواع بيانات إعدادات السيرفر (GuildConfig) بشكل خالص بدون أي اعتماد على طبقة قاعدة
@@ -424,6 +425,7 @@ export interface IGuildConfig {
   };
 
   commandOverrides: ICommandOverride[];
+  games?: IGamesConfig;
   /** تصميم صور الترحيب والمغادرة والاقتراحات */
   imageLayouts?: Partial<Record<ImageKind, IImageLayout>>;
 

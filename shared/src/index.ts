@@ -45,3 +45,5 @@ export * from "./redis/rateLimiter";
 export * from "./redis/factory";
 export * from "./models/StreakUser";
 export * from "./utils/imageLayout";
+export * from "./models/GameScore";
+export * from "./utils/games";

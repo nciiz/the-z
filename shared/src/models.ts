@@ -15,3 +15,4 @@ export * from "./models/LogEntry";
 export * from "./models/CountingState";
 export * from "./models/CountingEntry";
 export * from "./models/StreakUser";
+export * from "./models/GameScore";
