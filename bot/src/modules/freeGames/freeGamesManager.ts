@@ -2,11 +2,13 @@ import {
   FREE_GAMES_POLL_INTERVAL_MS,
   FreeGameOffer,
   GuildConfig,
+  FreeGamePost,
   buildFreeGameMessage,
   fetchFreeGameOffers,
   resolveFreeGamesConfig,
   IFreeGamesConfig
 } from "@thez/shared";
+import { expireFreeGamePosts } from "./expiry";
 import { ExtendedClient } from "../../client";
 import { getGuildConfig, invalidateGuildConfigCache } from "../../utils/guildConfig";
 import { logError, logInfo } from "../../utils/logger";
@@ -88,7 +90,12 @@ async function processGuild(
             colorHex: embedColor,
             mentionRoleId: config.mentionRoleId
           });
-          await channel.send(payload as any);
+          const sent = await channel.send(payload as any);
+          // فشل التتبع لا يجب أن يعيد نشر العرض
+          await FreeGamePost.create({
+            guildId, channelId: channel.id, messageId: sent.id, key: offer.key,
+            imageUrl: offer.imageUrl, endsAt: offer.endsAt, missed: 0
+          }).catch((err: unknown) => logError("freeGames/track", err));
           seen.set(offer.key, nowIso);
           lastPostedAt = nowIso;
           logInfo("freeGames/post", `تم نشر عرض ${offer.title} (${offer.store}) في ${guildId}`);
@@ -130,6 +137,9 @@ export async function pollFreeGames(client: ExtendedClient): Promise<void> {
   try {
     const { offers, errors } = await fetchFreeGameOffers({ timeoutMs: 15_000 });
     for (const error of errors) logError("freeGames/fetch", new Error(error));
+    // تعليم العروض المنتهية قبل نشر الجديد
+    await expireFreeGamePosts(client, offers, errors.length === 0 && offers.length > 0)
+      .catch((err) => logError("freeGames/expire", err));
     if (errors.length > 0 && offers.length === 0) return;
 
     const nowMs = Date.now();

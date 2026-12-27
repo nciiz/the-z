@@ -2,6 +2,13 @@ import type { FreeGameOffer } from "./aggregator";
 
 const FALLBACK_COLOR = 0x315c43;
 
+const STORE_DOMAINS: Record<string, string> = {
+  Steam: "store.steampowered.com", "Epic Games Store": "epicgames.com", GOG: "gog.com", "itch.io": "itch.io",
+  IndieGala: "indiegala.com", "Humble Bundle": "humblebundle.com", Ubisoft: "ubisoft.com", "Microsoft Store": "xbox.com",
+  "Amazon Games": "amazon.com", "Prime Gaming": "gaming.amazon.com", Stove: "onstove.com", Fanatical: "fanatical.com",
+  "Green Man Gaming": "greenmangaming.com", GamersGate: "gamersgate.com", Gamesplanet: "gamesplanet.com"
+};
+
 // إزالة كل الإيموجيات من النصوص (بما فيها الرموز التعبيرية القادمة من المصادر)
 const EMOJI_RE =
   /[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\uFE0F\u200D\u20E3]/gu;
@@ -76,6 +83,13 @@ export function buildFreeGameMessage(
     color
   };
   if (offer.imageUrl) embed.image = { url: offer.imageUrl };
+
+  // المنصة: اسمها وأيقونتها كصورة مصغرة
+  embed.fields = [{ name: "المنصة", value: store, inline: true }];
+  const ends = offer.endsAt ? Date.parse(offer.endsAt) : NaN;
+  if (Number.isFinite(ends)) embed.fields.push({ name: "ينتهي العرض", value: `<t:${Math.floor(ends / 1000)}:R>`, inline: true });
+  const domain = STORE_DOMAINS[store];
+  if (domain) embed.thumbnail = { url: `https://www.google.com/s2/favicons?domain=${domain}&sz=128` };
 
   const buttons: any[] = [
     {

@@ -47,3 +47,4 @@ export * from "./models/StreakUser";
 export * from "./utils/imageLayout";
 export * from "./models/GameScore";
 export * from "./utils/games";
+export * from "./models/FreeGamePost";

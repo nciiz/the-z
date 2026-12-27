@@ -778,7 +778,9 @@ describe("FreeGames: الرسالة بدون إيموجيات", () => {
     assert.equal(embed.url, offer.url);
     assert.equal(embed.description, "Play now with friends");
     assert.deepStrictEqual(embed.image, { url: offer.imageUrl });
-    assert.equal(embed.fields, undefined);
+    assert.equal(embed.fields[0].name, "المنصة");
+    assert.equal(embed.fields[0].value, "Steam");
+    assert.ok(embed.thumbnail.url.includes("store.steampowered.com"));
     assert.equal(embed.footer, undefined);
     assert.equal(embed.timestamp, undefined);
 
