@@ -1,4 +1,4 @@
-import { DEFAULT_GAMES, GameScore, GuildConfig, MINI_GAMES } from "@thez/shared";
+import { DEFAULT_GAMES, GameScore, GuildConfig, MINI_GAMES, SERVER_GAMES } from "@thez/shared";
 import { ensureDb } from "@/lib/db";
 import { requireGuildAdmin } from "@/lib/guildAccess";
 import { getGuildChannels } from "@/lib/discord";
@@ -16,7 +16,7 @@ export default async function GamesPage({ params: { guildId } }: { params: { gui
   return (
     <div className="space-y-4">
       <h2 className="text-xl font-bold">الألعاب</h2>
-      <GamesForm guildId={guildId} value={{ ...DEFAULT_GAMES, ...(config as any)?.games }} list={MINI_GAMES.map((g) => ({ ...g }))} channels={channels.filter((c) => c.type === 0)} />
+      <GamesForm guildId={guildId} value={{ ...DEFAULT_GAMES, ...(config as any)?.games }} list={[...SERVER_GAMES, ...MINI_GAMES].map((g) => ({ ...g }))} channels={channels.filter((c) => c.type === 0)} />
       <section className="card">
         <h3 className="mb-2 font-bold">الترتيب</h3>
         {top.length === 0 && <p className="text-sm text-[var(--text-muted)]">لا توجد نقاط بعد</p>}

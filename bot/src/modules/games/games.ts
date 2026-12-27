@@ -1,5 +1,6 @@
 import { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, ComponentType, GuildTextBasedChannel, Message, User } from "discord.js";
-import { DEFAULT_GAMES, GameScore, IGameScore, IGamesConfig, IGuildConfig, MINI_GAMES } from "@thez/shared";
+import { DEFAULT_GAMES, GameScore, IGameScore, IGamesConfig, IGuildConfig, MINI_GAMES, SERVER_GAMES } from "@thez/shared";
+import { playServerGame } from "./server";
 import { logError } from "../../utils/logger";
 import { challengeCard, winnerCard } from "./cards";
 
@@ -156,10 +157,14 @@ export async function handleGameMessage(message: Message, config: IGuildConfig):
     await message.reply({ content: top.length ? top.map((s, i) => `${i + 1}. <@${s.userId}>: **${s.points}** نقطة`).join("\n") : "لا توجد نقاط بعد", allowedMentions: { parse: [] } });
     return;
   }
-  const game = MINI_GAMES.find((g) => normalize(g.name) === word);
+  const game = [...MINI_GAMES, ...SERVER_GAMES].find((g) => normalize(g.name) === word);
   if (!game || settings.disabled.includes(game.id) || active.has(channel.id)) return;
   active.add(channel.id);
   // لا ننتظر الجولة حتى لا تتوقف معالجة الرسالة
-  const run = game.id === "button" ? playButton(channel, settings) : game.id === "sort" ? playSort(channel, settings) : playTyped(channel, settings, game.id);
+  const words = settings.words.length >= 5 ? settings.words : WORDS;
+  const invited = message.mentions.users.filter((u) => !u.bot && u.id !== message.author.id).first();
+  const run = SERVER_GAMES.some((s) => s.id === game.id)
+    ? playServerGame(game.id, { channel, settings, host: message.author, invited }, { words, flags: FLAGS, same: sameCountry })
+    : game.id === "button" ? playButton(channel, settings) : game.id === "sort" ? playSort(channel, settings) : playTyped(channel, settings, game.id);
   void run.catch((err) => logError("games", err)).finally(() => active.delete(channel.id));
 }

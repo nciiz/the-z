@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { GameScore, GuildConfig, MINI_GAMES } from "@thez/shared";
+import { GameScore, GuildConfig, MINI_GAMES, SERVER_GAMES } from "@thez/shared";
 import { ensureDb } from "@/lib/db";
 import { requireGuildAdmin } from "@/lib/guildAccess";
 
@@ -30,7 +30,7 @@ export async function saveGames(guildId: string, _prev: Result, form: FormData):
     prefix, lobbySeconds,
     enabled: form.get("enabled") === "on",
     channels: form.getAll("channels").map(String).filter((c) => /^\d{17,20}$/.test(c)),
-    disabled: MINI_GAMES.map((g) => g.id as string).filter((id) => form.get(`game_${id}`) !== "on"),
+    disabled: [...MINI_GAMES, ...SERVER_GAMES].map((g) => g.id as string).filter((id) => form.get(`game_${id}`) !== "on"),
     seconds, points, background, accent,
     words: String(form.get("words") ?? "").split(/\s+/).filter((w) => w.length >= 2 && w.length <= 12).slice(0, 500)
   };
