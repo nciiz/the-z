@@ -26,7 +26,15 @@ export async function saveGames(guildId: string, _prev: Result, form: FormData):
   if (!prefix || prefix.length > 3 || /\s/.test(prefix)) return { ok: false, message: "البادئة من حرف إلى 3 بدون مسافات" };
   const lobbySeconds = Number(form.get("lobby"));
   if (!(lobbySeconds >= 10 && lobbySeconds <= 120)) return { ok: false, message: "وقت الانضمام من 10 إلى 120" };
+  const ids = (name: string) => form.getAll(name).map(String).filter((v) => /^\d{17,20}$/.test(v));
+  const bounded = (name: string, max: number) => Math.min(Math.max(Math.floor(Number(form.get(name)) || 0), 0), max);
+  const rules = Object.fromEntries([...MINI_GAMES, ...SERVER_GAMES].map(({ id }) => [id, {
+    roles: ids(`rule_${id}_roles`), channels: ids(`rule_${id}_channels`),
+    users: String(form.get(`rule_${id}_users`) ?? "").match(/\d{17,20}/g) ?? [],
+    cooldown: bounded(`rule_${id}_cooldown`, 3600), points: bounded(`rule_${id}_points`, 100), seconds: bounded(`rule_${id}_seconds`, 120)
+  }]));
   const games = {
+    rules, roles: ids("roles"),
     prefix, lobbySeconds,
     enabled: form.get("enabled") === "on",
     channels: form.getAll("channels").map(String).filter((c) => /^\d{17,20}$/.test(c)),

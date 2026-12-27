@@ -12,7 +12,11 @@ export const SERVER_GAMES = [
   { id: "country", name: "خمن الدولة", about: "علم يتضح تدريجياً" }, { id: "word", name: "خمن الكلمة", about: "خمن الحروف قبل نفاد المحاولات" }
 ] as const;
 
+/** قيود خاصة بلعبة: القائمة الفارغة تعني بدون قيد، والصفر يعني القيمة العامة */
+export interface IGameRule { roles: string[]; users: string[]; channels: string[]; cooldown: number; points: number; seconds: number }
+
 export interface IGamesConfig {
+  roles?: string[]; rules?: Record<string, IGameRule>;
   prefix?: string; lobbySeconds?: number; enabled: boolean; channels: string[]; disabled: string[]; seconds: number; points: number;
   background: string; accent: string; words: string[];
 }

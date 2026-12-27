@@ -67,3 +67,38 @@ export async function winnerCard(settings: IGamesConfig, name: string, avatarURL
   text(ctx, font, `الوقت ${seconds} ثانية  |  رصيدك ${total} نقطة`, 450, 360, 24, "#c3c9d4");
   return canvas.encode("png");
 }
+
+/** قائمة الألعاب في أعمدة بنفس تصميم البطاقات */
+export async function menuCard(settings: IGamesConfig, sections: { title: string; games: { name: string; about: string }[] }[]) {
+  const font = await ensureFontLoaded();
+  const rows = sections.reduce((sum, s) => sum + Math.ceil(s.games.length / 3), 0);
+  const canvas = createCanvas(900, 40 + sections.length * 60 + rows * 92);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#171a21";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = settings.accent;
+  ctx.fillRect(0, 0, 900, 10);
+  let y = 30;
+  for (const section of sections) {
+    text(ctx, font, section.title, 450, y + 35, 28);
+    y += 60;
+    section.games.forEach((game, i) => {
+      const x = 900 - 20 - 280 - (i % 3) * 290; // من اليمين لليسار
+      const top = y + Math.floor(i / 3) * 92;
+      ctx.fillStyle = "#242831";
+      ctx.fillRect(x, top, 280, 80);
+      ctx.fillStyle = settings.accent;
+      ctx.fillRect(x + 275, top, 5, 80);
+      ctx.textAlign = "right";
+      ctx.direction = "rtl";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `bold 22px ${font}`;
+      ctx.fillText(`${settings.prefix || "!"}${game.name}`, x + 262, top + 34, 250);
+      ctx.fillStyle = "#b4bac6";
+      ctx.font = `15px ${font}`;
+      ctx.fillText(game.about, x + 262, top + 62, 250);
+    });
+    y += Math.ceil(section.games.length / 3) * 92;
+  }
+  return canvas.encode("png");
+}

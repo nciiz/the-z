@@ -2,7 +2,8 @@ import { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, Compon
 import { DEFAULT_GAMES, GameScore, IGameScore, IGamesConfig, IGuildConfig, MINI_GAMES, SERVER_GAMES } from "@thez/shared";
 import { playServerGame } from "./server";
 import { logError } from "../../utils/logger";
-import { challengeCard, winnerCard } from "./cards";
+import { challengeCard, menuCard, winnerCard } from "./cards";
+import { generateLeaderboardCard } from "../leveling/rankCard";
 
 const WORDS = ["مدرسة", "حديقة", "طائرة", "مكتبة", "برتقال", "سيارة", "مفتاح", "نافذة", "جزيرة", "صحراء", "مهندس", "حاسوب", "شلال", "قطار", "بركان", "عصفور", "مصباح", "سفينة"];
 const COLORS: [string, string][] = [["احمر", "#e03131"], ["ازرق", "#1c64f2"], ["اخضر", "#2f9e44"], ["اصفر", "#f5d000"], ["برتقالي", "#f76707"], ["بنفسجي", "#7b2cbf"], ["وردي", "#f06595"], ["بني", "#8d5524"], ["اسود", "#000000"], ["ابيض", "#ffffff"]];
@@ -23,6 +24,7 @@ export function sameCountry(input: string, code: string, name: string): boolean 
 const LETTERS: [string, string][] = [["ح", "ج"], ["س", "ش"], ["ص", "ض"], ["ط", "ظ"], ["ر", "ز"], ["ع", "غ"], ["د", "ذ"]];
 
 const active = new Set<string>();
+const cooldowns = new Map<string, number>();
 const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
 const shuffle = <T>(list: T[]) => list.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 
@@ -152,19 +154,59 @@ export async function handleGameMessage(message: Message, config: IGuildConfig):
   if (!message.content.startsWith(prefix)) return;
   const word = normalize(message.content.slice(prefix.length).replace(/<@!?\d+>/g, ""));
 
-  if (word === "نقاط") {
-    const top = ((await GameScore.find({ guildId: message.guild.id }).lean()) as IGameScore[]).sort((a, b) => b.points - a.points).slice(0, 10);
-    await message.reply({ content: top.length ? top.map((s, i) => `${i + 1}. <@${s.userId}>: **${s.points}** نقطة`).join("\n") : "لا توجد نقاط بعد", allowedMentions: { parse: [] } });
+  const guild = message.guild;
+  if (word === "نقاط" || word.toLowerCase() === "leadergame") {
+    const top = ((await GameScore.find({ guildId: guild.id }).lean()) as IGameScore[]).sort((x, y) => y.points - x.points).slice(0, 10);
+    if (!top.length) return void (await message.reply("لا توجد نقاط بعد"));
+    const entries = await Promise.all(top.map(async (score, i) => {
+      const member = await guild.members.fetch(score.userId).catch(() => null);
+      return {
+        rank: i + 1, level: 0, totalXp: 0,
+        username: member?.displayName ?? score.userId,
+        avatarUrl: member?.displayAvatarURL({ extension: "png", size: 128 }) ?? null,
+        detail: `${score.wins} فوز`, value: `${score.points} نقطة`
+      };
+    }));
+    await message.reply(file(await generateLeaderboardCard(entries, guild.name, "متصدرو الألعاب")));
+    return;
+  }
+  if (word === "العاب") {
+    const enabled = (list: readonly { id: string; name: string; about: string }[]) => list.filter((g) => !settings.disabled.includes(g.id));
+    const sections = [{ title: "ألعاب السيرفر", games: enabled(SERVER_GAMES) }, { title: "الألعاب المصغرة", games: enabled(MINI_GAMES) }].filter((s) => s.games.length);
+    await message.reply(file(await menuCard(settings, sections)));
     return;
   }
   const game = [...MINI_GAMES, ...SERVER_GAMES].find((g) => normalize(g.name) === word);
   if (!game || settings.disabled.includes(game.id) || active.has(channel.id)) return;
+  const rule = settings.rules?.[game.id];
+  const member = message.member ?? (await guild.members.fetch(message.author.id).catch(() => null));
+  if (!member) return;
+  const deny = async (reason: string) => {
+    const reply = await message.reply(reason).catch(() => null);
+    if (reply) setTimeout(() => void reply.delete().catch(() => null), 5000);
+  };
+  // مدير السيرفر يتجاوز القيود
+  if (!member.permissions.has("ManageGuild")) {
+    const hasRole = (roles?: string[]) => !roles?.length || roles.some((id) => member.roles.cache.has(id));
+    const allowedUser = !!rule?.users.includes(member.id);
+    const ruleLimited = !!(rule?.roles.length || rule?.users.length);
+    const ruleRole = !!rule?.roles.some((id) => member.roles.cache.has(id));
+    // القيد الخاص باللعبة يحل محل الرتب العامة
+    if (ruleLimited ? !(allowedUser || ruleRole) : !hasRole(settings.roles)) return void (await deny("ما عندك صلاحية تشغيل هذه اللعبة"));
+    if (rule?.channels.length && !rule.channels.includes(channel.id)) return void (await deny("هذه اللعبة غير مسموحة في هذا الروم"));
+    const key = `${guild.id}:${game.id}`;
+    const left = Math.ceil(((cooldowns.get(key) ?? 0) - Date.now()) / 1000);
+    if (left > 0) return void (await deny(`انتظر ${left} ثانية قبل تشغيلها من جديد`));
+  }
+  if (active.has(channel.id)) return;
+  if (rule?.cooldown) cooldowns.set(`${guild.id}:${game.id}`, Date.now() + rule.cooldown * 1000);
+  const own: IGamesConfig = { ...settings, points: rule?.points || settings.points, seconds: rule?.seconds || settings.seconds };
   active.add(channel.id);
   // لا ننتظر الجولة حتى لا تتوقف معالجة الرسالة
   const words = settings.words.length >= 5 ? settings.words : WORDS;
   const invited = message.mentions.users.filter((u) => !u.bot && u.id !== message.author.id).first();
   const run = SERVER_GAMES.some((s) => s.id === game.id)
-    ? playServerGame(game.id, { channel, settings, host: message.author, invited }, { words, flags: FLAGS, same: sameCountry })
-    : game.id === "button" ? playButton(channel, settings) : game.id === "sort" ? playSort(channel, settings) : playTyped(channel, settings, game.id);
+    ? playServerGame(game.id, { channel, settings: own, host: message.author, invited }, { words, flags: FLAGS, same: sameCountry })
+    : game.id === "button" ? playButton(channel, own) : game.id === "sort" ? playSort(channel, own) : playTyped(channel, own, game.id);
   void run.catch((err) => logError("games", err)).finally(() => active.delete(channel.id));
 }

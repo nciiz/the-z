@@ -317,6 +317,9 @@ export interface LeaderboardEntry {
   level: number;
   totalXp: number;
   rank: number;
+  /** نصوص بديلة لاستعمال نفس البطاقة في ترتيب الألعاب */
+  detail?: string;
+  value?: string;
 }
 
 const MEDAL_COLORS: Record<number, string> = {
@@ -327,7 +330,8 @@ const MEDAL_COLORS: Record<number, string> = {
 
 export async function generateLeaderboardCard(
   entries: LeaderboardEntry[],
-  guildName: string
+  guildName: string,
+  title = "قائمة المتصدرين"
 ): Promise<Buffer> {
   await ensureFontLoaded();
 
@@ -381,7 +385,7 @@ export async function generateLeaderboardCard(
   ctx.fillStyle = "#F4EFE2";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText("قائمة المتصدرين", 28, HEADER_HEIGHT / 2);
+  ctx.fillText(title, 28, HEADER_HEIGHT / 2);
 
   ctx.font = `14px "${fontName}"`;
   ctx.fillStyle = "#B8B09D";
@@ -470,14 +474,14 @@ export async function generateLeaderboardCard(
     ctx.font = `13px "${fontName}"`;
     ctx.fillStyle = "#B8B09D";
     ctx.textBaseline = "middle";
-    ctx.fillText(`المستوى ${entry.level}`, nameX, centerY + 12);
+    ctx.fillText(entry.detail ?? `المستوى ${entry.level}`, nameX, centerY + 12);
 
     // ── قيمة XP (يمين) ────────────────────────────────────────────────────
     ctx.font = `bold 16px "${fontName}"`;
     ctx.fillStyle = "#D9C9A6";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
-    ctx.fillText(`${entry.totalXp.toLocaleString()} XP`, CARD_WIDTH - 28, centerY - 10);
+    ctx.fillText(entry.value ?? `${entry.totalXp.toLocaleString()} XP`, CARD_WIDTH - 28, centerY - 10);
 
     // نص "المجموع"
     ctx.font = `12px "${fontName}"`;

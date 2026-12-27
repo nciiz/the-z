@@ -4,7 +4,19 @@ import { useFormState } from "react-dom";
 import type { IGamesConfig } from "@thez/shared";
 import { saveGames, type Result } from "./actions";
 
-export default function GamesForm({ guildId, value, channels, list }: {
+function Checks({ name, items, selected, hint }: { name: string; items: { id: string; name: string }[]; selected: string[]; hint: string }) {
+  return (
+    <fieldset>
+      <legend className="label">{hint}</legend>
+      <div className="max-h-32 space-y-1 overflow-y-auto rounded-md border border-[var(--border-color)] p-2">
+        {items.map((item) => <label key={item.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name={name} value={item.id} defaultChecked={selected.includes(item.id)} />{item.name}</label>)}
+      </div>
+    </fieldset>
+  );
+}
+
+export default function GamesForm({ guildId, value, channels, list, roles }: {
+  roles: { id: string; name: string }[];
   guildId: string; value: IGamesConfig; channels: { id: string; name: string }[]; list: { id: string; name: string; about: string }[];
 }) {
   const [result, action] = useFormState<Result, FormData>(saveGames.bind(null, guildId), null);
@@ -22,19 +34,38 @@ export default function GamesForm({ guildId, value, channels, list }: {
         <label className="block text-sm">بادئة الألعاب<input className="input mt-1" dir="ltr" name="prefix" maxLength={3} defaultValue={prefix} required /></label>
         <label className="block text-sm">وقت الانضمام للألعاب الجماعية بالثواني<input className="input mt-1" type="number" name="lobby" min={10} max={120} defaultValue={value.lobbySeconds ?? 30} /></label>
       </div>
+      <Checks name="roles" items={roles} selected={value.roles ?? []} hint="الرتب المسموح لها بتشغيل الألعاب (بدون اختيار = الجميع)" />
       <fieldset>
-        <legend className="label">الألعاب</legend>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {list.map((g) => (
-            <label key={g.id} className="flex cursor-pointer items-start gap-3 rounded-md border border-[var(--border-color)] p-3 has-[:checked]:border-[var(--accent-primary)] has-[:checked]:bg-[var(--bg-tertiary)]">
-              <input type="checkbox" className="mt-1" name={`game_${g.id}`} defaultChecked={!value.disabled.includes(g.id)} />
-              <span>
-                <span className="block font-bold">{g.name}</span>
-                <span className="block text-xs text-[var(--text-secondary)]">{g.about}</span>
-                <code className="mt-1 inline-block text-xs text-[var(--text-muted)]">{prefix}{g.name}</code>
-              </span>
-            </label>
-          ))}
+        <legend className="label">الألعاب وإعدادات كل لعبة</legend>
+        <div className="grid items-start gap-3 sm:grid-cols-2">
+          {list.map((g) => {
+            const rule = value.rules?.[g.id];
+            return (
+              <div key={g.id} className="rounded-md border border-[var(--border-color)] p-3 has-[>label>input:checked]:border-[var(--accent-primary)]">
+                <label className="flex cursor-pointer items-start gap-3">
+                  <input type="checkbox" className="mt-1" name={`game_${g.id}`} defaultChecked={!value.disabled.includes(g.id)} />
+                  <span>
+                    <span className="block font-bold">{g.name}</span>
+                    <span className="block text-xs text-[var(--text-secondary)]">{g.about}</span>
+                    <code className="text-xs text-[var(--text-muted)]">{prefix}{g.name}</code>
+                  </span>
+                </label>
+                <details className="mt-2">
+                  <summary className="cursor-pointer text-sm text-[var(--accent-secondary)]">صلاحيات وإعدادات اللعبة</summary>
+                  <div className="mt-3 space-y-3">
+                    <Checks name={`rule_${g.id}_roles`} items={roles} selected={rule?.roles ?? []} hint="رتب تقدر تشغلها" />
+                    <Checks name={`rule_${g.id}_channels`} items={channels} selected={rule?.channels ?? []} hint="رومات اللعبة (من رومات الألعاب)" />
+                    <label className="block text-sm">أعضاء مسموحين (آيدي)<textarea className="input mt-1" dir="ltr" rows={2} name={`rule_${g.id}_users`} defaultValue={rule?.users.join("\n")} /></label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {([["cooldown", "انتظار (ثانية)"], ["points", "النقاط"], ["seconds", "وقت الإجابة"]] as const).map(([key, label]) => (
+                        <label key={key} className="block text-xs">{label}<input className="input mt-1" type="number" min={0} name={`rule_${g.id}_${key}`} defaultValue={rule?.[key] || ""} placeholder="عام" /></label>
+                      ))}
+                    </div>
+                  </div>
+                </details>
+              </div>
+            );
+          })}
         </div>
       </fieldset>
       <div className="grid gap-4 sm:grid-cols-2">
