@@ -100,7 +100,7 @@ async function wheel(ctx: Ctx, players: User[], chooses: boolean) {
     const spinning = alive();
     const chosen = pick(spinning);
     const loading = await ctx.channel.send("العجلة تتجهز");
-    const spin = await spinWheel(spinning.map((p) => p.displayName), spinning.indexOf(chosen));
+    const spin = await spinWheel(ctx.settings, chooses ? "روليت" : "عجلة الموت", spinning.map((p) => p.displayName), spinning.indexOf(chosen));
     const sent = await loading.edit({ content: "العجلة تلف", files: [new AttachmentBuilder(spin.buffer, { name: "wheel.gif" })] });
     await wait(spin.duration + 1200);
     await sent.edit({ content: `وقفت العجلة على <@${chosen.id}>` });
