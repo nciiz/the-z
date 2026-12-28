@@ -68,13 +68,21 @@ function typedChallenge(id: string, words: string[]): Challenge {
 
 const file = (buffer: Buffer) => ({ files: [new AttachmentBuilder(buffer, { name: "game.png" })] });
 
-export async function award(channel: GuildTextBasedChannel, settings: IGamesConfig, user: User, startedAt: number) {
-  const guildId = channel.guild.id;
+/** رسالة واحدة لكل لعبة: تتعدل مكانها، أو تُستبدل إن دفنتها رسائل اللاعبين */
+async function finish(game: Message, replace: boolean, payload: { content: string; files?: AttachmentBuilder[] }) {
+  if (!replace) return void (await game.edit({ ...payload, components: [], ...(payload.files ? { attachments: [] } : {}), allowedMentions: { parse: [] } }));
+  await game.delete().catch(() => null);
+  await (game.channel as GuildTextBasedChannel).send({ ...payload, allowedMentions: { parse: [] } });
+}
+
+export async function award(game: Message, replace: boolean, settings: IGamesConfig, user: User, startedAt: number) {
+  const guildId = game.guild!.id;
   const old = await GameScore.findOne({ guildId, userId: user.id });
   const total = (old?.points ?? 0) + settings.points;
   await GameScore.findOneAndUpdate({ guildId, userId: user.id }, { $set: { points: total, wins: (old?.wins ?? 0) + 1 } }, { upsert: true });
   const seconds = ((Date.now() - startedAt) / 1000).toFixed(1);
-  await channel.send({ content: `<@${user.id}>`, ...file(await winnerCard(settings, user.displayName, user.displayAvatarURL({ extension: "png", size: 256 }), seconds, total)), allowedMentions: { parse: [] } });
+  const card = await winnerCard(settings, user.displayName, user.displayAvatarURL({ extension: "png", size: 256 }), seconds, total);
+  await finish(game, replace, { content: `<@${user.id}>`, ...file(card) });
 }
 
 async function playTyped(channel: GuildTextBasedChannel, settings: IGamesConfig, id: string) {
@@ -98,8 +106,8 @@ async function playTyped(channel: GuildTextBasedChannel, settings: IGamesConfig,
   });
   timers.forEach(clearTimeout);
   const winner = found.first();
-  if (winner) await award(channel, settings, winner.author, startedAt);
-  else await channel.send(`انتهى الوقت، الجواب: **${c.answer}**`);
+  if (winner) await award(sent, true, settings, winner.author, startedAt);
+  else await finish(sent, true, { content: `انتهى الوقت، الجواب: **${c.answer}**` });
 }
 
 /** زر: أول ضغطة بعد تحوله للأخضر */
@@ -113,7 +121,7 @@ async function playButton(channel: GuildTextBasedChannel, settings: IGamesConfig
   const press = await sent.awaitMessageComponent({ componentType: ComponentType.Button, time: 10_000 }).catch(() => null);
   if (!press) return void (await sent.edit({ components: [] }));
   await press.update({ components: [] });
-  await award(channel, settings, press.user, startedAt);
+  await award(sent, false, settings, press.user, startedAt);
 }
 
 /** ترتيب: كل لاعب يضغط الأرقام تصاعدياً، وأول من يكمل يفوز */
@@ -142,7 +150,7 @@ async function playSort(channel: GuildTextBasedChannel, settings: IGamesConfig) 
     });
     collector.on("end", () => resolve(null));
   });
-  if (winner) await award(channel, settings, winner, startedAt);
+  if (winner) await award(sent, false, settings, winner, startedAt);
   else await sent.edit({ content: "انتهى الوقت", components: [] });
 }
 

@@ -15,7 +15,21 @@ const grid = (buttons: ButtonBuilder[], size = 5) => {
 };
 const quiet = (content: string) => ({ content, ephemeral: true });
 
-interface Ctx { channel: GuildTextBasedChannel; settings: IGamesConfig; host: User; invited?: User }
+interface Ctx { channel: GuildTextBasedChannel; settings: IGamesConfig; host: User; invited?: User; board?: Message }
+
+/** كل مراحل اللعبة على رسالة واحدة */
+async function show(ctx: Ctx, options: string | { content?: string; files?: AttachmentBuilder[]; attachments?: never[]; components?: ActionRowBuilder<ButtonBuilder>[] }): Promise<Message> {
+  const next = typeof options === "string" ? { content: options } : options;
+  const payload = { content: "", components: [], ...next, allowedMentions: { parse: [] as never[] } };
+  ctx.board = ctx.board ? await ctx.board.edit(payload) : await ctx.channel.send(payload);
+  return ctx.board;
+}
+
+/** مهلة حتى يقرأ اللاعبون النتيجة قبل أن تتغير الرسالة */
+async function announce(ctx: Ctx, content: string) {
+  await show(ctx, content);
+  await wait(3500);
+}
 
 async function reward(ctx: Ctx, winners: User[]) {
   const guildId = ctx.channel.guild.id;
@@ -23,7 +37,7 @@ async function reward(ctx: Ctx, winners: User[]) {
     const old = await GameScore.findOne({ guildId, userId: user.id });
     await GameScore.findOneAndUpdate({ guildId, userId: user.id }, { $set: { points: (old?.points ?? 0) + ctx.settings.points, wins: (old?.wins ?? 0) + 1 } }, { upsert: true });
   }
-  await ctx.channel.send({
+  await show(ctx, {
     content: winners.length ? `الفائز: ${winners.map((u) => `<@${u.id}>`).join(" ")}` : "انتهت اللعبة بدون فائز",
     ...(winners.length ? image(await playersCard(ctx.settings, "الفائز", winners)) : {})
   });
@@ -34,7 +48,7 @@ async function lobby(ctx: Ctx, title: string, min: number, max: number): Promise
   const players = new Map<string, User>([[ctx.host.id, ctx.host]]);
   const seconds = ctx.settings.lobbySeconds ?? 30;
   const card = () => playersCard(ctx.settings, `${title} (${players.size}/${max})`, [...players.values()]);
-  const sent = await ctx.channel.send({
+  const sent = await show(ctx, {
     content: ctx.invited ? `<@${ctx.invited.id}> عندك تحدي` : `تبدأ <t:${Math.floor(Date.now() / 1000) + seconds}:R>`,
     ...image(await card()), components: grid([button("join", "انضمام", ButtonStyle.Success), button("leave", "انسحاب")])
   });
@@ -59,7 +73,7 @@ async function lobby(ctx: Ctx, title: string, min: number, max: number): Promise
   });
   await sent.edit({ components: [] });
   if (players.size >= min) return [...players.values()];
-  await ctx.channel.send(`العدد غير كافٍ، المطلوب ${min} على الأقل`);
+  await show(ctx, `العدد غير كافٍ، المطلوب ${min} على الأقل`);
   return null;
 }
 
@@ -99,9 +113,9 @@ async function wheel(ctx: Ctx, players: User[], chooses: boolean) {
   while (alive().length > 1) {
     const spinning = alive();
     const chosen = pick(spinning);
-    const loading = await ctx.channel.send("العجلة تتجهز");
+    const loading = await show(ctx, "العجلة تتجهز");
     const spin = await spinWheel(ctx.settings, chooses ? "روليت" : "عجلة الموت", spinning.map((p) => p.displayName), spinning.indexOf(chosen));
-    const sent = await loading.edit({ content: "العجلة تلف", files: [new AttachmentBuilder(spin.buffer, { name: "wheel.gif" })] });
+    const sent = await loading.edit({ content: "العجلة تلف", attachments: [], files: [new AttachmentBuilder(spin.buffer, { name: "wheel.gif" })] });
     await wait(spin.duration + 1200);
     await sent.edit({ content: `وقفت العجلة على <@${chosen.id}>` });
     let victim = chosen;
@@ -123,7 +137,7 @@ async function chairs(ctx: Ctx, players: User[]) {
   const out = new Set<string>();
   let alive = [...players];
   while (alive.length > 1) {
-    const sent = await ctx.channel.send({ content: "الموسيقى شغالة، استعدوا", ...image(await playersCard(ctx.settings, "كراسي", players, out)) });
+    const sent = await show(ctx, { content: "الموسيقى شغالة، استعدوا", ...image(await playersCard(ctx.settings, "كراسي", players, out)) });
     await wait(2500 + Math.random() * 4000);
     const seats = alive.length - 1;
     await sent.edit({ content: "اجلس الآن", components: grid(Array.from({ length: seats }, (_, i) => button(`c${i}`, `كرسي ${i + 1}`, ButtonStyle.Primary))) });
@@ -155,7 +169,7 @@ async function hide(ctx: Ctx, players: User[]) {
   const out = new Set<string>();
   let alive = [...players];
   for (let round = 0; alive.length > 1 && round < 15; round++) {
-    const sent = await ctx.channel.send({
+    const sent = await show(ctx, {
       content: `اختبئوا، معكم ${ctx.settings.seconds} ثانية`, ...image(await playersCard(ctx.settings, "لعبة الاختباء", players, out)),
       components: grid(PLACES.map((name, i) => button(`h${i}`, name)))
     });
@@ -163,10 +177,10 @@ async function hide(ctx: Ctx, players: User[]) {
     // يفتش مكانين، ومن لم يختبئ يُكشف
     const searched = [...Array(PLACES.length).keys()].sort(() => Math.random() - 0.5).slice(0, 3).map((i) => `h${i}`);
     const found = alive.filter((p) => !picks.has(p.id) || searched.includes(picks.get(p.id)!));
-    if (found.length === alive.length) { await ctx.channel.send("انكشف الجميع، تُعاد الجولة"); continue; }
+    if (found.length === alive.length) { await announce(ctx, "انكشف الجميع، تُعاد الجولة"); continue; }
     found.forEach((p) => out.add(p.id));
     alive = alive.filter((p) => !out.has(p.id));
-    await ctx.channel.send(`تم تفتيش: ${searched.map((v) => PLACES[Number(v.slice(1))]).join("، ")}\n${found.length ? `انكشف: ${found.map((p) => `<@${p.id}>`).join(" ")}` : "ما انكشف حدا"}`);
+    await announce(ctx, `تم تفتيش: ${searched.map((v) => PLACES[Number(v.slice(1))]).join("، ")}\n${found.length ? `انكشف: ${found.map((p) => `<@${p.id}>`).join(" ")}` : "ما انكشف حدا"}`);
   }
   await reward(ctx, alive.length === 1 ? alive : []);
 }
@@ -175,7 +189,7 @@ async function xo(ctx: Ctx, [a, b]: User[]) {
   const board: string[] = Array(9).fill("");
   const lines = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
   const view = (over = false) => grid(board.map((v, i) => button(`x${i}`, v || "-", v === "X" ? ButtonStyle.Primary : v === "O" ? ButtonStyle.Danger : ButtonStyle.Secondary, over || !!v)), 3);
-  const sent = await ctx.channel.send({ content: "XO", ...image(await playersCard(ctx.settings, "XO", [a, b], undefined, a.id)), components: view() });
+  const sent = await show(ctx, { content: "XO", ...image(await playersCard(ctx.settings, "XO", [a, b], undefined, a.id)), components: view() });
   for (let turn = 0; turn < 9; turn++) {
     const player = turn % 2 ? b : a;
     const mark = turn % 2 ? "O" : "X";
@@ -193,24 +207,24 @@ async function rps(ctx: Ctx, [a, b]: User[]) {
   const NAMES: Record<string, string> = { rock: "حجرة", paper: "ورقة", scissors: "مقص" };
   const beats: Record<string, string> = { rock: "scissors", paper: "rock", scissors: "paper" };
   for (let round = 0; round < 3; round++) {
-    const sent = await ctx.channel.send({ content: "اختاروا بالسر", ...image(await playersCard(ctx.settings, "حجرة ورقة مقص", [a, b])), components: grid(Object.entries(NAMES).map(([id, label]) => button(id, label))) });
+    const sent = await show(ctx, { content: "اختاروا بالسر", ...image(await playersCard(ctx.settings, "حجرة ورقة مقص", [a, b])), components: grid(Object.entries(NAMES).map(([id, label]) => button(id, label))) });
     const picks = await gather(sent, [a.id, b.id], ctx.settings.seconds, (v) => `اخترت ${NAMES[v]}`);
     const x = picks.get(a.id), y = picks.get(b.id);
     if (!x || !y) return reward(ctx, x ? [a] : y ? [b] : []);
-    await ctx.channel.send(`<@${a.id}>: ${NAMES[x]} | <@${b.id}>: ${NAMES[y]}`);
+    await announce(ctx, `<@${a.id}>: ${NAMES[x]} | <@${b.id}>: ${NAMES[y]}`);
     if (x !== y) return reward(ctx, [beats[x] === y ? a : b]);
   }
-  await ctx.channel.send("تعادل");
+  await show(ctx, "تعادل");
 }
 
 async function dice(ctx: Ctx, players: User[]) {
   const rolls = new Map<string, number>();
-  const sent = await ctx.channel.send({ content: "كل لاعب يرمي النرد", ...image(await playersCard(ctx.settings, "نرد", players)), components: grid([button("roll", "ارمِ النرد", ButtonStyle.Primary)]) });
+  const sent = await show(ctx, { content: "كل لاعب يرمي النرد", ...image(await playersCard(ctx.settings, "نرد", players)), components: grid([button("roll", "ارمِ النرد", ButtonStyle.Primary)]) });
   const picks = await gather(sent, players.map((p) => p.id), ctx.settings.seconds, () => "تم رمي النرد");
   for (const id of picks.keys()) rolls.set(id, 2 + Math.floor(Math.random() * 6) + Math.floor(Math.random() * 6));
   if (!rolls.size) return reward(ctx, []);
   const best = Math.max(...rolls.values());
-  await ctx.channel.send(players.filter((p) => rolls.has(p.id)).map((p) => `<@${p.id}>: **${rolls.get(p.id)}**`).join("\n"));
+  await announce(ctx, players.filter((p) => rolls.has(p.id)).map((p) => `<@${p.id}>: **${rolls.get(p.id)}**`).join("\n"));
   await reward(ctx, players.filter((p) => rolls.get(p.id) === best));
 }
 
@@ -224,7 +238,7 @@ async function mafia(ctx: Ctx, players: User[]) {
   const targets = () => grid(alive().map((p) => button(p.id, p.displayName)));
 
   for (let round = 1; round <= 15 && bad().length > 0 && bad().length < alive().length - bad().length; round++) {
-    const night = await ctx.channel.send({
+    const night = await show(ctx, {
       content: `الليلة ${round}: اضغط لتعرف دورك وتنفذ فعلك`, ...image(await playersCard(ctx.settings, "المدينة نائمة", players, out)),
       components: grid([button("act", "دوري", ButtonStyle.Primary)])
     });
@@ -249,34 +263,34 @@ async function mafia(ctx: Ctx, players: User[]) {
     await new Promise((resolve) => collector.once("end", resolve));
     await night.edit({ components: [] });
     if (kill && kill !== save) out.add(kill);
-    await ctx.channel.send(kill && kill !== save ? `أصبح الصباح وخرج <@${kill}>` : "أصبح الصباح ولم يتأذَ أحد");
+    await announce(ctx, kill && kill !== save ? `أصبح الصباح وخرج <@${kill}>` : "أصبح الصباح ولم يتأذَ أحد");
     if (!bad().length || bad().length >= alive().length - bad().length) break;
 
-    const day = await ctx.channel.send({ content: "صوتوا على المشتبه به", ...image(await playersCard(ctx.settings, "التصويت", players, out)), components: targets() });
+    const day = await show(ctx, { content: "صوتوا على المشتبه به", ...image(await playersCard(ctx.settings, "التصويت", players, out)), components: targets() });
     const votes = await gather(day, alive().map((p) => p.id), ctx.settings.seconds + 30, () => "تم تسجيل صوتك");
     const count = new Map<string, number>();
     for (const v of votes.values()) count.set(v, (count.get(v) ?? 0) + 1);
     const [first, second] = [...count].sort((x, y) => y[1] - x[1]);
     if (first && first[1] !== second?.[1]) {
       out.add(first[0]);
-      await ctx.channel.send(`خرج <@${first[0]}> وكان ${roles.get(first[0])}`);
-    } else await ctx.channel.send("تعادلت الأصوات");
+      await announce(ctx, `خرج <@${first[0]}> وكان ${roles.get(first[0])}`);
+    } else await announce(ctx, "تعادلت الأصوات");
   }
   const mafiaWon = bad().length > 0;
-  await ctx.channel.send(mafiaWon ? "فازت المافيا" : "فاز أهل المدينة");
+  await announce(ctx, mafiaWon ? "فازت المافيا" : "فاز أهل المدينة");
   await reward(ctx, players.filter((p) => (roles.get(p.id) === "مافيا") === mafiaWon));
 }
 
 async function country(ctx: Ctx, flags: [string, string][], same: (input: string, code: string, name: string) => boolean) {
   const [code, name] = pick(flags);
-  const sent = await ctx.channel.send({ content: "خمن الدولة، العلم يتضح تدريجياً", ...image(await pixelFlag(code, 6)) });
+  const sent = await show(ctx, { content: "خمن الدولة، العلم يتضح تدريجياً", ...image(await pixelFlag(code, 6)) });
   const timers = [12, 28].map((blocks, i) => setTimeout(async () => {
     await sent.edit(image(await pixelFlag(code, blocks))).catch(() => null);
   }, ((i + 1) * ctx.settings.seconds * 1000) / 3));
   const found = await ctx.channel.awaitMessages({ filter: (m) => !m.author.bot && same(m.content, code, name), max: 1, time: ctx.settings.seconds * 1000 });
   timers.forEach(clearTimeout);
   const winner = found.first()?.author;
-  if (!winner) return void (await ctx.channel.send(`انتهى الوقت، الدولة: **${name}**`));
+  if (!winner) return void (await show(ctx, `انتهى الوقت، الدولة: **${name}**`));
   await reward(ctx, [winner]);
 }
 
@@ -285,7 +299,7 @@ async function word(ctx: Ctx, words: string[]) {
   const open = new Set<string>();
   const wrong: string[] = [];
   const view = () => `خمن الكلمة: اكتب حرفاً أو الكلمة كاملة\n**${[...answer].map((c) => (open.has(c) ? c : "_")).join(" ")}**\nالمحاولات المتبقية: ${6 - wrong.length}${wrong.length ? `\nحروف خاطئة: ${wrong.join(" ")}` : ""}`;
-  await ctx.channel.send(view());
+  await show(ctx, view());
   const end = Date.now() + ctx.settings.seconds * 6000;
   while (wrong.length < 6 && Date.now() < end) {
     const found = await ctx.channel.awaitMessages({ filter: (m) => !m.author.bot && ([...m.content.trim()].length === 1 || m.content.trim() === answer), max: 1, time: end - Date.now() });
@@ -295,9 +309,9 @@ async function word(ctx: Ctx, words: string[]) {
     if (guess === answer) return reward(ctx, [message.author]);
     if (answer.includes(guess)) open.add(guess); else if (!wrong.includes(guess)) wrong.push(guess);
     if ([...answer].every((c) => open.has(c))) return reward(ctx, [message.author]);
-    await ctx.channel.send(view());
+    await show(ctx, view());
   }
-  await ctx.channel.send(`انتهت اللعبة، الكلمة: **${answer}**`);
+  await show(ctx, `انتهت اللعبة، الكلمة: **${answer}**`);
 }
 
 export async function playServerGame(id: string, ctx: Ctx, data: { words: string[]; flags: [string, string][]; same: (input: string, code: string, name: string) => boolean }): Promise<void> {
