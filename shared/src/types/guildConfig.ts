@@ -426,6 +426,8 @@ export interface IGuildConfig {
   };
 
   commandOverrides: ICommandOverride[];
+  /** إشعارات Kick ويوتيوب */
+  socials?: ISocialSubscription[];
   games?: IGamesConfig;
   /** تصميم صور الترحيب والمغادرة والاقتراحات */
   imageLayouts?: Partial<Record<ImageKind, IImageLayout>>;
@@ -854,3 +856,11 @@ export const DEFAULT_TICKET_RATING: ITicketRating = {
   labels: ["1", "2", "3", "4", "5"],
   askComment: false
 };
+
+export interface ISocialSubscription {
+  platform: "kick" | "youtube";
+  source: string;
+  channelId: string;
+  roleId: string;
+  message: string;
+}

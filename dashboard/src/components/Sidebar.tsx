@@ -94,6 +94,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/antinuke", label: "مكافحة الغزو", icon: ShieldAlert },
       { href: "/ticket-rating", label: "تقييم التذاكر", icon: Zap },
       { href: "/games", label: "الألعاب", icon: Zap },
+      { href: "/socials", label: "إشعارات المنصات", icon: Zap },
       { href: "/streak", label: "الستريك", icon: Zap },
       { href: "/actions", label: "الإجراءات", icon: Zap },
       { href: "/jail", label: "نظام السجن", icon: UserX },
