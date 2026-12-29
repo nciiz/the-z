@@ -33,7 +33,7 @@ export default function LevelingForm({
     <div className="flex flex-col gap-6">
       <section className="card flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">⭐ نظام الخبرة والمستويات</h2>
+          <h2 className="text-lg font-bold">نظام الخبرة والمستويات</h2>
           <Toggle
             checked={state.enabled}
             onChange={(v) => setState({ ...state, enabled: v })}
@@ -95,7 +95,7 @@ export default function LevelingForm({
       </section>
 
       <section className="card flex flex-col gap-4">
-        <h2 className="text-lg font-bold">📢 إشعار رفع المستوى</h2>
+        <h2 className="text-lg font-bold">إشعار رفع المستوى</h2>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <ChannelSelect
@@ -127,7 +127,7 @@ export default function LevelingForm({
 
       <section className="card flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">🎁 مكافآت الرتب</h2>
+          <h2 className="text-lg font-bold">مكافآت الرتب</h2>
           <button
             type="button"
             className="btn-secondary !px-2.5 !py-1 text-xs"
@@ -197,7 +197,7 @@ export default function LevelingForm({
       </section>
 
       <section className="card flex flex-col gap-4">
-        <h2 className="text-lg font-bold">🚫 استثناءات</h2>
+        <h2 className="text-lg font-bold">استثناءات</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <MultiSelect
             label="رومات مستثناة من الخبرة"

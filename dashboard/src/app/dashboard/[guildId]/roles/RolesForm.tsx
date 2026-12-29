@@ -118,7 +118,7 @@ export default function RolesForm({
       {/* الرتب التلقائية */}
       <section className="card flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">🆕 الرتب التلقائية</h2>
+          <h2 className="text-lg font-bold">الرتب التلقائية</h2>
           <Toggle
             checked={state.autoRole.enabled}
             onChange={(v) => setState({ ...state, autoRole: { ...state.autoRole, enabled: v } })}
@@ -145,7 +145,7 @@ export default function RolesForm({
       {/* نظام الألوان */}
       <section className="card flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">🎨 نظام الألوان</h2>
+          <h2 className="text-lg font-bold">نظام الألوان</h2>
           <Toggle
             checked={state.colors.enabled}
             onChange={(v) => setState({ ...state, colors: { ...state.colors, enabled: v } })}
@@ -385,7 +385,7 @@ export default function RolesForm({
       <section className="card flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold">🎛️ Role Panels (لوحات الرتب)</h2>
+            <h2 className="text-lg font-bold">Role Panels (لوحات الرتب)</h2>
             <p className="text-sm text-slate-500 dark:text-slate-400">
               لوحات اختيار الرتب بأزرار أو قوائم منسدلة — انشرها في قناة وحدّثها لاحقًا بضغطة.
             </p>

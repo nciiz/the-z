@@ -22,7 +22,7 @@ export default function AlwaysVoiceForm({
   return (
     <section className="card flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold">🧊 البوت المقيم في روم صوتي</h2>
+        <h2 className="text-lg font-bold">البوت المقيم في روم صوتي</h2>
         <Toggle
           checked={state.enabled}
           onChange={(v) => setState({ ...state, enabled: v })}

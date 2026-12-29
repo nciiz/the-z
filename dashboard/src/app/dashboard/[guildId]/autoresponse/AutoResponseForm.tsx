@@ -83,7 +83,7 @@ export default function AutoResponseForm({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold">📋 قائمة الردود ({items.length})</h2>
+        <h2 className="text-lg font-bold">قائمة الردود ({items.length})</h2>
         <button
           type="button"
           className="btn-secondary"

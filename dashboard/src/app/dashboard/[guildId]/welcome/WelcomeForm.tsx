@@ -32,7 +32,7 @@ export default function WelcomeForm({
 
       <section className="card flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">👋 رسالة الترحيب</h2>
+          <h2 className="text-lg font-bold">رسالة الترحيب</h2>
           <Toggle
             checked={state.welcome.enabled}
             onChange={(v) => setState({ ...state, welcome: { ...state.welcome, enabled: v } })}
@@ -80,7 +80,7 @@ export default function WelcomeForm({
 
       <section className="card flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">📤 رسالة المغادرة</h2>
+          <h2 className="text-lg font-bold">رسالة المغادرة</h2>
           <Toggle
             checked={state.leave.enabled}
             onChange={(v) => setState({ ...state, leave: { ...state.leave, enabled: v } })}

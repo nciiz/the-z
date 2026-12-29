@@ -85,7 +85,7 @@ export default function CommandsForm({
   return (
     <div className="flex flex-col gap-6 pb-4">
       <section className="card flex flex-col gap-4">
-        <h2 className="text-lg font-bold">🔧 الإعدادات العامة</h2>
+        <h2 className="text-lg font-bold">الإعدادات العامة</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="label">بادئة الأوامر النصية</label>
@@ -132,7 +132,7 @@ export default function CommandsForm({
       </section>
 
       <section className="card flex flex-col gap-4">
-        <h2 className="text-lg font-bold">⚙️ إعدادات الإشراف</h2>
+        <h2 className="text-lg font-bold">إعدادات الإشراف</h2>
         <div>
           <label className="label">مدة حذف رد الإشراف التلقائي (بالثواني)</label>
           <input

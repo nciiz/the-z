@@ -43,7 +43,7 @@ export default async function LevelingPage({ params }: { params: { guildId: stri
       </p>
 
       <div className="card mb-6 flex flex-col gap-3">
-        <h2 className="text-lg font-bold">🏆 المتصدرون</h2>
+        <h2 className="text-lg font-bold">المتصدرون</h2>
         {topUsers.length === 0 ? (
           <p className="text-sm text-slate-500 dark:text-slate-400">لا يوجد أعضاء بعد.</p>
         ) : (
