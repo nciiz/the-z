@@ -14,30 +14,21 @@ const PLATFORMS = {
 
 const request = (url: string, init: RequestInit = {}) => fetch(url, { ...init, signal: AbortSignal.timeout(10_000) });
 
-let kickToken: { value: string; expires: number } | null = null;
-
-/** الواجهة الرسمية لـ Kick تحتاج مفاتيح تطبيق */
+/** واجهة موقع Kick العامة: باليوزر فقط، بدون مفاتيح */
 async function kickPosts(slug: string): Promise<Post[]> {
-  const { KICK_CLIENT_ID: id, KICK_CLIENT_SECRET: secret } = process.env;
-  if (!id || !secret) throw new Error("KICK_CLIENT_ID و KICK_CLIENT_SECRET غير مضبوطين");
-  if (!kickToken || kickToken.expires < Date.now()) {
-    const res = await request("https://id.kick.com/oauth/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ grant_type: "client_credentials", client_id: id, client_secret: secret })
-    });
-    if (!res.ok) throw new Error(`Kick token ${res.status}`);
-    const data = (await res.json()) as { access_token: string; expires_in: number };
-    kickToken = { value: data.access_token, expires: Date.now() + (data.expires_in - 60) * 1000 };
-  }
-  const res = await request(`https://api.kick.com/public/v1/channels?slug=${encodeURIComponent(slug)}`, { headers: { Authorization: `Bearer ${kickToken.value}` } });
-  if (res.status === 401) kickToken = null;
+  const res = await request(`https://kick.com/api/v2/channels/${encodeURIComponent(slug)}`, {
+    headers: {
+      Accept: "application/json",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+    }
+  });
   if (!res.ok) throw new Error(`Kick ${slug}: ${res.status}`);
-  const channel = ((await res.json()) as { data?: any[] }).data?.[0];
-  if (!channel?.stream?.is_live) return [];
+  const data = (await res.json()) as any;
+  const live = data?.livestream;
+  if (!live || live.is_live === false) return [];
   return [{
-    id: String(channel.stream.start_time), title: channel.stream_title || `${slug} على البث`,
-    url: `https://kick.com/${slug}`, image: channel.stream.thumbnail || null, author: slug
+    id: String(live.id ?? live.created_at), title: live.session_title || `${slug} على البث`,
+    url: `https://kick.com/${slug}`, image: live.thumbnail?.url ?? null, author: data.user?.username ?? slug
   }];
 }
 

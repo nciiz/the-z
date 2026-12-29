@@ -8,8 +8,10 @@ import { requireGuildAdmin } from "@/lib/guildAccess";
 async function youtubeId(input: string): Promise<string | null> {
   const direct = input.match(/UC[\w-]{22}/)?.[0];
   if (direct) return direct;
-  const handle = input.match(/@[\w.-]+/)?.[0];
-  if (!handle) return null;
+  // يقبل @الاسم أو رابط القناة أو اليوزر وحده
+  const name = input.match(/@([\w.-]+)/)?.[1] ?? (/^[\w.-]{3,30}$/.test(input) ? input : null);
+  if (!name) return null;
+  const handle = `@${name}`;
   const res = await fetch(`https://www.youtube.com/${handle}`, {
     cache: "no-store", headers: { "Accept-Language": "en", Cookie: "CONSENT=YES+1" }, signal: AbortSignal.timeout(10_000)
   }).catch(() => null);
@@ -34,5 +36,11 @@ export async function saveSocials(guildId: string, rows: ISocialSubscription[]):
   }
   await ensureDb();
   await GuildConfig.findOneAndUpdate({ guildId }, { $set: { socials: clean } }, { upsert: true });
+  // البوت والداشبورد على نفس الاستضافة، فنجرب هل Kick يسمح بالوصول منها
+  const kick = clean.find((r) => r.platform === "kick");
+  if (kick) {
+    const res = await fetch(`https://kick.com/api/v2/channels/${kick.source}`, { cache: "no-store", headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(8_000) }).catch(() => null);
+    if (!res?.ok) return { ok: false, rows: clean, message: res?.status === 404 ? `تم الحفظ، لكن قناة Kick باسم ${kick.source} غير موجودة` : `تم الحفظ، لكن Kick رفض الاتصال من الاستضافة (${res?.status ?? "بدون رد"}) فقد لا تصل إشعاراته` };
+  }
   return { ok: true, message: "تم الحفظ", rows: clean };
 }

@@ -21,7 +21,7 @@ export default function SocialsForm({ guildId, initial, channels, roles }: { gui
               <option value="kick">Kick (بث مباشر)</option><option value="youtube">YouTube (فيديو أو بث)</option>
             </select>
           </label>
-          <label className="block text-sm">{row.platform === "kick" ? "اسم القناة أو رابطها" : "رابط القناة أو @الاسم أو المعرف UC"}
+          <label className="block text-sm">{row.platform === "kick" ? "يوزر القناة" : "يوزر القناة أو رابطها"}
             <input className="input mt-1" dir="ltr" value={row.source} onChange={(e) => update(i, { source: e.target.value })} />
           </label>
           <label className="block text-sm">روم الإشعار
