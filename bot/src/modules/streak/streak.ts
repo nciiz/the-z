@@ -94,6 +94,7 @@ async function sweepGuild(client: ExtendedClient, guildId: string): Promise<void
   const now = Date.now();
   const remind: { userId: string; hours: number; count: number }[] = [];
   const failed: { userId: string; count: number }[] = [];
+  const shielded: { userId: string; count: number; left: number }[] = [];
 
   for (const r of await StreakUser.find({ guildId }).lean()) {
     if (r.count <= 0) continue;
@@ -102,6 +103,7 @@ async function sweepGuild(client: ExtendedClient, guildId: string): Promise<void
     if (idle >= settings.failAfterHours * HOUR) {
       if (r.shieldsUsed < settings.shields) {
         await StreakUser.findOneAndUpdate(filter, { $set: { shieldsUsed: r.shieldsUsed + 1, lastAt: now, reminded: false } });
+        shielded.push({ userId: r.userId, count: r.count, left: settings.shields - r.shieldsUsed - 1 });
       } else {
         await StreakUser.findOneAndUpdate(filter, { $set: { count: 0, shieldsUsed: 0, reminded: false } });
         failed.push({ userId: r.userId, count: r.count });
@@ -111,6 +113,14 @@ async function sweepGuild(client: ExtendedClient, guildId: string): Promise<void
       await StreakUser.findOneAndUpdate(filter, { $set: { reminded: true } });
       remind.push({ userId: r.userId, count: r.count, hours: Math.ceil((settings.failAfterHours * HOUR - idle) / HOUR) });
     }
+  }
+
+  // استهلاك الحماية يُعلن حتى لا يبدو أن المهلة تعود من نفسها
+  for (let i = 0; i < shielded.length; i += 20) {
+    await channel.send({
+      ...card("shield", "استُخدمت حماية", 0x6d7483, shielded.slice(i, i + 20).map((m) => `<@${m.userId}> بقي الستريك **${m.count}** والحمايات المتبقية ${m.left}`)),
+      allowedMentions: { parse: [] }
+    });
   }
 
   // 20 عضو بالرسالة الواحدة حتى لا نتجاوز حدود ديسكورد

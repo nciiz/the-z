@@ -25,7 +25,7 @@ export default function StreakForm({ guildId, value, channels }: {
       <div className="grid gap-4 sm:grid-cols-2">
         {number("reminder", "التذكير بعد (ساعة من آخر تحديث)", value.reminderAfterHours, 1, 167)}
         {number("fail", "الفشل بعد (ساعة من آخر تحديث)", value.failAfterHours, 24, 168)}
-        {number("shields", "عدد الحمايات قبل الفشل", value.shields, 0, 10)}
+        {number("shields", "عدد الحمايات (0 يعني يفشل مباشرة عند انتهاء المهلة)", value.shields, 0, 10)}
         {number("offset", "فرق التوقيت عن UTC", value.utcOffset, -12, 14)}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">

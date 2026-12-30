@@ -10,7 +10,7 @@ export default function FeatureSwitch({ guildId, name, label, initial }: { guild
   return (
     <span className="flex items-center gap-2">
       {failed && <span className="text-xs text-red-500">تعذر الحفظ</span>}
-      <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={pending} className="switch"
+      <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={pending} className="tgl" data-on={on}
         onClick={() => start(async () => { const ok = await toggleFeature(guildId, name, !on).catch(() => false); if (ok) setOn(!on); setFailed(!ok); })}>
         <span />
       </button>

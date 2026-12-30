@@ -718,16 +718,18 @@ body{background:var(--bg-primary);line-height:1.7}
 main h1,main .text-2xl{font-size:1.35rem;background:none;-webkit-text-fill-color:currentColor;color:var(--text-primary)}
 .label{display:block;margin-bottom:.35rem;font-size:.875rem;font-weight:600}
 input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--accent-primary)}
-input[type=checkbox],input[type=radio]{width:1.05rem;height:1.05rem}
+input[type=checkbox]:not(.sr-only),input[type=radio]:not(.sr-only){width:1.05rem;height:1.05rem}
 .feature-list{display:grid;gap:1px;overflow:hidden;border:1px solid var(--border-color);border-radius:10px;background:var(--border-color)}
 @media(min-width:768px){.feature-list{grid-template-columns:1fr 1fr}.feature-row:last-child:nth-child(odd){grid-column:1/-1}}
 .feature-row{display:flex;align-items:center;gap:.9rem;padding:.9rem 1rem;background:var(--bg-secondary)}
 .feature-row:hover{background:var(--bg-tertiary)}
-.switch{position:relative;width:40px;height:22px;flex-shrink:0;border-radius:22px;background:var(--border-light)}
-.switch span{position:absolute;top:3px;inset-inline-start:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:inset-inline-start .15s}
-.switch[aria-checked=true]{background:var(--accent-primary)}
-.switch[aria-checked=true] span{inset-inline-start:21px}
-.switch:disabled{opacity:.6}
+/* زر التشغيل الموحد: دائرة واحدة وتعمل مع اتجاه العربية */
+.tgl{position:relative;display:inline-block;width:40px;height:22px;flex-shrink:0;border-radius:22px;background:var(--border-light);cursor:pointer}
+.tgl>span{position:absolute;top:3px;inset-inline-start:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:inset-inline-start .15s}
+.tgl[data-on=true]{background:var(--accent-primary)}
+.tgl[data-on=true]>span{inset-inline-start:21px}
+.tgl:disabled{opacity:.6}
+input:focus-visible+.tgl{outline:2px solid var(--accent-secondary);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 /* ===== الهوية الحالية: شريط جانبي داكن ومحتوى هادئ بلون أخضر مزرق ===== */

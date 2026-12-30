@@ -15,11 +15,9 @@ export default function Toggle({
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="peer sr-only"
+        className="sr-only"
       />
-      <div className="relative h-5 w-9 shrink-0 cursor-pointer rounded-full bg-[var(--border-color)] transition-all duration-150 peer-checked:bg-[var(--accent-primary)]">
-        <div className="absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all duration-150 peer-checked:translate-x-4" />
-      </div>
+      <span className="tgl" data-on={checked} aria-hidden="true"><span /></span>
       {label && <span className="text-sm font-medium text-[var(--text-secondary)]">{label}</span>}
     </label>
   );

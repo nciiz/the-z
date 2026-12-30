@@ -13,7 +13,7 @@ export default async function StreakPage({ params: { guildId } }: { params: { gu
   const [config, users, channels] = await Promise.all([
     GuildConfig.findOne({ guildId }).lean(), StreakUser.find({ guildId }).lean(), getGuildChannels(guildId)
   ]);
-  const value = config?.streak ?? { enabled: false, channelId: "", reminderAfterHours: 20, failAfterHours: 48, shields: 3, utcOffset: 3 };
+  const value = config?.streak ?? { enabled: false, channelId: "", reminderAfterHours: 20, failAfterHours: 48, shields: 0, utcOffset: 3 };
   const top = [...(users as any[])].filter((u) => u.count > 0).sort((a, b) => b.count - a.count).slice(0, 20);
 
   const names = await getUserNames(top.map((x: any) => x.userId));
