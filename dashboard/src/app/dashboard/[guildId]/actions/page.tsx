@@ -1,3 +1,4 @@
+import { getUserNames } from "@/lib/userNames";
 import { JailUser, Warning } from "@thez/shared";
 import { ensureDb } from "@/lib/db";
 import { requireGuildAdmin } from "@/lib/guildAccess";
@@ -17,6 +18,8 @@ export default async function ActionsPage({ params: { guildId } }: { params: { g
   ]);
   const bans: any[] | null = banRes.ok ? await banRes.json() : null;
   const recent = [...(warnings as any[])].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)).slice(0, 50);
+  const names = await getUserNames([...recent.map((w) => w.userId), ...(jailed as any[]).map((j) => j.userId)]);
+  const who = (id: string) => names.get(id) ?? id;
   const userInput = <input className="input !w-56" name="userId" placeholder="آيدي العضو" inputMode="numeric" required />;
   const row = "flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-color)] py-3";
 
@@ -33,7 +36,7 @@ export default async function ActionsPage({ params: { guildId } }: { params: { g
         {recent.length === 0 && <p className="text-sm text-[var(--text-muted)]">ما في تحذيرات</p>}
         {recent.map((w) => (
           <div key={w._id} className={row}>
-            <span className="text-sm"><bdi>{w.userId}</bdi>: {w.reason}</span>
+            <span className="text-sm"><bdi>{who(w.userId)}</bdi>: {w.reason}</span>
             <ActionForm guildId={guildId} buttons={[["unwarn", "حذف"]]}><input type="hidden" name="id" value={w._id} /></ActionForm>
           </div>
         ))}
@@ -44,7 +47,7 @@ export default async function ActionsPage({ params: { guildId } }: { params: { g
         {jailed.length === 0 && <p className="text-sm text-[var(--text-muted)]">ما في حدا مسجون</p>}
         {(jailed as any[]).map((j) => (
           <div key={j.userId} className={row}>
-            <bdi className="text-sm">{j.userId}</bdi>
+            <bdi className="text-sm">{who(j.userId)}</bdi>
             <ActionForm guildId={guildId} buttons={[["unjail", "فك السجن"]]}><input type="hidden" name="userId" value={j.userId} /></ActionForm>
           </div>
         ))}

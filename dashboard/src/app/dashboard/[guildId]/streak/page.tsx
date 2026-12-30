@@ -1,3 +1,4 @@
+import { getUserNames } from "@/lib/userNames";
 import { GuildConfig, StreakUser } from "@thez/shared";
 import { ensureDb } from "@/lib/db";
 import { requireGuildAdmin } from "@/lib/guildAccess";
@@ -15,6 +16,7 @@ export default async function StreakPage({ params: { guildId } }: { params: { gu
   const value = config?.streak ?? { enabled: false, channelId: "", reminderAfterHours: 20, failAfterHours: 48, shields: 3, utcOffset: 3 };
   const top = [...(users as any[])].filter((u) => u.count > 0).sort((a, b) => b.count - a.count).slice(0, 20);
 
+  const names = await getUserNames(top.map((x: any) => x.userId));
   return (
     <div className="space-y-4">
       <h2 className="text-xl font-bold">الستريك</h2>
@@ -25,7 +27,7 @@ export default async function StreakPage({ params: { guildId } }: { params: { gu
         {top.length === 0 && <p className="text-sm text-[var(--text-muted)]">لا يوجد ستريك نشط بعد</p>}
         {top.map((u) => (
           <div key={u.userId} className="flex justify-between border-t border-[var(--border-color)] py-2 text-sm">
-            <bdi>{u.userId}</bdi><span>الحالي {u.count} / الأعلى {u.best}</span>
+            <bdi>{names.get(u.userId) ?? u.userId}</bdi><span>الحالي {u.count} / الأعلى {u.best}</span>
           </div>
         ))}
       </section>
