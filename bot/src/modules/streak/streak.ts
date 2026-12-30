@@ -33,8 +33,12 @@ const dayKey = (now: number, offset: number) => new Date(now + offset * HOUR).to
 export async function handleStreakMessage(message: Message, config: IGuildConfig): Promise<void> {
   const settings = config.streak;
   if (!settings?.enabled || message.channelId !== settings.channelId || !message.guild) return;
-  const valid = message.stickers.size > 0 || message.attachments.some((a) => !!a.contentType?.startsWith("image/"));
-  if (!valid) return;
+  const valid = message.stickers.size > 0 || message.attachments.some((a) =>
+    !!a.contentType?.startsWith("image/") || (!!settings.allowVideo && !!a.contentType?.startsWith("video/")));
+  if (!valid) {
+    if (settings.deleteText) await message.delete().catch(() => null);
+    return;
+  }
 
   const guildId = message.guild.id;
   const userId = message.author.id;
@@ -62,7 +66,9 @@ export async function handleStreakMessage(message: Message, config: IGuildConfig
     const shieldsUsed = record?.shieldsUsed ?? 0;
     const useShield = expired && shieldsUsed < settings.shields;
     const count = !record || (expired && !useShield) ? 1 : record.count + 1;
-    const used = count === 1 ? 0 : shieldsUsed + (useShield ? 1 : 0);
+    let used = count === 1 ? 0 : shieldsUsed + (useShield ? 1 : 0);
+    // استرجاع حماية كل عدد من الأيام
+    if (settings.shieldEvery && used > 0 && count % settings.shieldEvery === 0) used--;
 
     await StreakUser.findOneAndUpdate(
       { guildId, userId },
@@ -70,7 +76,7 @@ export async function handleStreakMessage(message: Message, config: IGuildConfig
       { upsert: true }
     );
     const left = settings.shields > 0 ? Math.max(settings.shields - used, 0) : undefined;
-    await reply(card("updated", "تم تحديث الستريك", 0x23a55a, [`<@${userId}>`, `الستريك: **${count}**`], left));
+    await reply(card("updated", settings.successTitle || "تم تحديث الستريك", 0x23a55a, [`<@${userId}>`, `الستريك: **${count}**`], left));
   } catch (err) {
     logError("streak/message", err);
   } finally {
@@ -116,7 +122,7 @@ async function sweepGuild(client: ExtendedClient, guildId: string): Promise<void
       allowedMentions: { users: part.map((m) => m.userId) }
     });
   }
-  for (let i = 0; i < failed.length; i += 20) {
+  for (let i = 0; settings.announceFail !== false && i < failed.length; i += 20) {
     await channel.send({
       ...card("failed", "فشل الستريك", 0xda373c, failed.slice(i, i + 20).map((m) => `<@${m.userId}> خسر ستريك **${m.count}**`)),
       allowedMentions: { parse: [] }
@@ -124,12 +130,12 @@ async function sweepGuild(client: ExtendedClient, guildId: string): Promise<void
   }
 
   const guildName = client.guilds.cache.get(guildId)?.name ?? "السيرفر";
-  for (const m of failed) {
+  for (const m of settings.dmOnFail === false ? [] : failed) {
     // قد يكون الخاص مغلقاً عند العضو
     const user = await client.users.fetch(m.userId).catch(() => null);
     await user?.send(card("failed", "فشل الستريك", 0xda373c, [
       `انتهى الستريك الخاص بك في **${guildName}** عند **${m.count}**`,
-      `أرسل صورة أو ستيكر في <#${settings.channelId}> لتبدأ من جديد`
+      settings.failMessage || `أرسل صورة أو ستيكر في <#${settings.channelId}> لتبدأ من جديد`
     ])).catch(() => null);
   }
 }

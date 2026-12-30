@@ -1,4 +1,4 @@
-import { EmbedBuilder } from "discord.js";
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from "discord.js";
 import { ISocialSubscription, SocialState } from "@thez/shared";
 import { ExtendedClient } from "../../client";
 import { getGuildConfig } from "../../utils/guildConfig";
@@ -47,6 +47,7 @@ async function youtubePosts(channelId: string): Promise<Post[]> {
 }
 
 async function check(client: ExtendedClient, guildId: string, sub: ISocialSubscription, cache: Map<string, Promise<Post[]>>) {
+  if (sub.enabled === false) return;
   const source = `${sub.platform}:${sub.source}`;
   if (!cache.has(source)) cache.set(source, sub.platform === "kick" ? kickPosts(sub.source) : youtubePosts(sub.source));
   const posts = await cache.get(source)!;
@@ -64,8 +65,8 @@ async function check(client: ExtendedClient, guildId: string, sub: ISocialSubscr
   const platform = PLATFORMS[sub.platform];
   for (const post of fresh) {
     const embed = new EmbedBuilder()
-      .setColor(platform.color)
-      .setAuthor({ name: `${platform.name} | ${platform.label}` })
+      .setColor((sub.color || platform.color) as `#${string}`)
+      .setAuthor({ name: `${platform.name} | ${sub.title || platform.label}` })
       .setTitle(post.title.slice(0, 256))
       .setURL(post.url)
       .setDescription(post.author)
@@ -76,6 +77,7 @@ async function check(client: ExtendedClient, guildId: string, sub: ISocialSubscr
     await (channel as any).send({
       content: [mention, sub.message].filter(Boolean).join(" ") || undefined,
       embeds: [embed],
+      components: sub.linkButton === false ? [] : [new ActionRowBuilder<ButtonBuilder>().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel("مشاهدة").setURL(post.url))],
       allowedMentions: { roles: sub.roleId ? [sub.roleId] : [] }
     });
   }

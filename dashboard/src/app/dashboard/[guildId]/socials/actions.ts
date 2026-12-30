@@ -32,7 +32,9 @@ export async function saveSocials(guildId: string, rows: ISocialSubscription[]):
       ? raw.replace(/^https?:\/\/(www\.)?kick\.com\//i, "").replace(/[/?].*$/, "").toLowerCase()
       : await youtubeId(raw);
     if (!source || !/^[\w-]{2,30}$/.test(source)) return fail(row.platform === "kick" ? "اسم قناة Kick غير صحيح" : "تعذر إيجاد القناة، ضع معرف القناة الذي يبدأ بـ UC");
-    clean.push({ platform: row.platform, source, channelId: row.channelId, roleId: /^\d{17,20}$/.test(row.roleId) ? row.roleId : "", message: String(row.message ?? "").slice(0, 300) });
+    clean.push({ platform: row.platform, source, channelId: row.channelId, roleId: /^\d{17,20}$/.test(row.roleId) ? row.roleId : "", message: String(row.message ?? "").slice(0, 300),
+      enabled: row.enabled !== false, linkButton: row.linkButton !== false,
+      title: String(row.title ?? "").slice(0, 80), color: /^#[0-9a-f]{6}$/i.test(row.color ?? "") ? row.color : "" });
   }
   await ensureDb();
   await GuildConfig.findOneAndUpdate({ guildId }, { $set: { socials: clean } }, { upsert: true });

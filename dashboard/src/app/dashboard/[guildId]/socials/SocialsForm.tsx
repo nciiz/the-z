@@ -37,6 +37,10 @@ export default function SocialsForm({ guildId, initial, channels, roles }: { gui
           <label className="block text-sm sm:col-span-2">نص بجانب المنشن (اختياري)
             <input className="input mt-1" value={row.message} maxLength={300} onChange={(e) => update(i, { message: e.target.value })} />
           </label>
+          <label className="block text-sm">عنوان الإشعار<input className="input mt-1" value={row.title ?? ""} maxLength={80} placeholder={row.platform === "kick" ? "بث مباشر الآن" : "جديد على القناة"} onChange={(e) => update(i, { title: e.target.value })} /></label>
+          <label className="block text-sm">لون الامبد<input type="color" className="mt-1 block h-10 w-full" value={row.color || (row.platform === "kick" ? "#53fc18" : "#ff0000")} onChange={(e) => update(i, { color: e.target.value })} /></label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={row.enabled !== false} onChange={(e) => update(i, { enabled: e.target.checked })} />الإشعار مفعل</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={row.linkButton !== false} onChange={(e) => update(i, { linkButton: e.target.checked })} />زر مشاهدة تحت الإشعار</label>
           <button type="button" className="btn-danger w-fit" onClick={() => setRows(rows.filter((_, at) => at !== i))}>حذف</button>
         </div>
       ))}

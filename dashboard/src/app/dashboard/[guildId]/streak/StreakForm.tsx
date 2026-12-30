@@ -28,6 +28,15 @@ export default function StreakForm({ guildId, value, channels }: {
         {number("shields", "عدد الحمايات قبل الفشل", value.shields, 0, 10)}
         {number("offset", "فرق التوقيت عن UTC", value.utcOffset, -12, 14)}
       </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {([["allowVideo", "احتساب مقاطع الفيديو أيضاً", !!value.allowVideo], ["deleteText", "حذف الرسائل النصية من روم الستريك", !!value.deleteText],
+          ["announceFail", "إعلان الفشل في الروم", value.announceFail !== false], ["dmOnFail", "إرسال رسالة خاصة عند الفشل", value.dmOnFail !== false]] as const).map(([name, label, on]) => (
+          <label key={name} className="flex items-center gap-2 text-sm"><input type="checkbox" name={name} defaultChecked={on} />{label}</label>
+        ))}
+      </div>
+      {number("shieldEvery", "استرجاع حماية كل كم يوم (0 للتعطيل)", value.shieldEvery ?? 0, 0, 365)}
+      <label className="block text-sm">عنوان رسالة التحديث<input className="input mt-1" name="successTitle" maxLength={100} placeholder="تم تحديث الستريك" defaultValue={value.successTitle} /></label>
+      <label className="block text-sm">نص الرسالة الخاصة عند الفشل<textarea className="input mt-1" name="failMessage" rows={2} maxLength={500} defaultValue={value.failMessage} /></label>
       <button className="btn-primary" type="submit">حفظ</button>
       {result && <span role="status" className={`ms-3 text-sm ${result.ok ? "text-green-500" : "text-red-500"}`}>{result.message}</span>}
     </form>

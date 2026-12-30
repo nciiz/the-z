@@ -243,6 +243,8 @@ export interface IGuildConfig {
     maxOpenPerUser: number;
     /** إغلاق تلقائي بعد هذا العدد من الساعات بدون رسائل (0 = معطل) */
     autoCloseHours?: number;
+    /** تنبيه قبل الإغلاق التلقائي بهذا العدد من الساعات (0 = بدون) */
+    autoCloseWarnHours?: number;
     /** السماح لصاحب التذكرة بإغلاقها */
     allowOwnerClose?: boolean;
     rating?: ITicketRating;
@@ -440,6 +442,13 @@ export interface IGuildConfig {
     failAfterHours: number;
     shields: number;
     utcOffset: number;
+    allowVideo?: boolean;
+    deleteText?: boolean;
+    dmOnFail?: boolean;
+    announceFail?: boolean;
+    shieldEvery?: number;
+    successTitle?: string;
+    failMessage?: string;
   };
 
   /** عداد الأعضاء: روم صوتي يُعاد تسميته تلقائيًا بعدد أعضاء السيرفر/المتصلين */
@@ -863,4 +872,8 @@ export interface ISocialSubscription {
   channelId: string;
   roleId: string;
   message: string;
+  enabled?: boolean;
+  title?: string;
+  color?: string;
+  linkButton?: boolean;
 }

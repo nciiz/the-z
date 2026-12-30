@@ -33,7 +33,12 @@ export async function saveStreak(guildId: string, _prev: Result, form: FormData)
   }
   await GuildConfig.findOneAndUpdate(
     { guildId },
-    { $set: { streak: { enabled, channelId, reminderAfterHours, failAfterHours, shields, utcOffset } } },
+    { $set: { streak: { enabled, channelId, reminderAfterHours, failAfterHours, shields, utcOffset,
+      allowVideo: form.get("allowVideo") === "on", deleteText: form.get("deleteText") === "on",
+      dmOnFail: form.get("dmOnFail") === "on", announceFail: form.get("announceFail") === "on",
+      shieldEvery: Math.min(Math.max(Math.floor(int("shieldEvery")) || 0, 0), 365),
+      successTitle: String(form.get("successTitle") ?? "").slice(0, 100), failMessage: String(form.get("failMessage") ?? "").slice(0, 500)
+    } } },
     { upsert: true }
   );
   revalidatePath(`/dashboard/${guildId}/streak`);

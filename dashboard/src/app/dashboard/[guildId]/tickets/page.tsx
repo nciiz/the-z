@@ -37,6 +37,7 @@ export default async function TicketsPage({ params }: { params: { guildId: strin
     saveTranscriptAsHtml: config?.tickets?.saveTranscriptAsHtml ?? true,
     maxOpenPerUser: config?.tickets?.maxOpenPerUser ?? 1,
     autoCloseHours: config?.tickets?.autoCloseHours ?? 0,
+    autoCloseWarnHours: config?.tickets?.autoCloseWarnHours ?? 0,
     allowOwnerClose: config?.tickets?.allowOwnerClose ?? false,
     categories: (config?.tickets?.categories ?? []).map((category: ITicketCategory) => ({
       ...category,

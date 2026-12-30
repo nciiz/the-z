@@ -839,11 +839,19 @@ export function startTicketScheduler(client: ExtendedClient): void {
           for (const t of await Ticket.find({ guildId, status: "open" }).lean()) {
             const channel = client.channels.cache.get(t.channelId);
             if (!channel || channel.type !== ChannelType.GuildText) continue;
-            const last = channel.lastMessageId ? SnowflakeUtil.timestampFrom(channel.lastMessageId) : channel.createdTimestamp;
+            let last = channel.lastMessageId ? SnowflakeUtil.timestampFrom(channel.lastMessageId) : channel.createdTimestamp;
+            if (t.idleWarnedAt && last <= t.idleWarnedAt) last = (t as any).idleSince ?? last;
             if (t.closeRequestedBy) {
               await closeTicket(channel, t.closeRequestedBy, client, "أُغلقت من لوحة التحكم");
             } else if (idleLimit > 0 && Date.now() - last >= idleLimit) {
               await closeTicket(channel, client.user!.id, client, "إغلاق تلقائي لعدم النشاط");
+            } else {
+              const warn = (settings.autoCloseWarnHours ?? 0) * 3_600_000;
+              // تنبيه واحد لكل فترة خمول، ورسالة التنبيه نفسها لا تصفر العداد
+              if (idleLimit > 0 && warn > 0 && warn < idleLimit && Date.now() - last >= idleLimit - warn && (t.idleWarnedAt ?? 0) < last) {
+                const sent = await channel.send(`<@${t.ownerId}> ستُغلق التذكرة خلال ${settings.autoCloseWarnHours} ساعة إذا لم يصل رد`);
+                await Ticket.findOneAndUpdate({ guildId, channelId: t.channelId }, { $set: { idleWarnedAt: sent.createdTimestamp, idleSince: last } as any });
+              }
             }
           }
         } catch (err) {
