@@ -50,3 +50,4 @@ export * from "./utils/games";
 export * from "./models/FreeGamePost";
 export * from "./models/SocialState";
 export * from "./models/Application";
+export * from "./models/PanelRequest";

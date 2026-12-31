@@ -1,3 +1,4 @@
+import SendPanel from "@/components/SendPanel";
 import { ensureDb } from "@/lib/db";
 import { GuildConfig } from "@thez/shared";
 import { getGuildRoles, getGuildChannels } from "@/lib/discord";
@@ -34,6 +35,7 @@ export default async function RolesPage({ params }: { params: { guildId: string 
       <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">
         إدارة الرتب التلقائية، الألوان، ولوحات الرتب (Role Panels).
       </p>
+      <SendPanel guildId={params.guildId} type="colors" title="إرسال لوحة الألوان" channels={channels.filter((c: any) => c.type === 0).map((c: any) => ({ id: c.id, name: c.name }))} />
       <RolesForm guildId={params.guildId} initial={initial} roles={roles} channels={channels} />
     </div>
   );

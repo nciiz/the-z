@@ -1,3 +1,4 @@
+import SendPanel from "@/components/SendPanel";
 import { ensureDb } from "@/lib/db";
 import { GuildConfig, IGuildConfig, ITicketCategory, Ticket } from "@thez/shared";
 import { getGuildChannels, getGuildRoles } from "@/lib/discord";
@@ -77,6 +78,7 @@ export default async function TicketsPage({ params }: { params: { guildId: strin
           </div>
         ))}
       </section>
+      <SendPanel guildId={params.guildId} type="tickets" title="إرسال لوحة التذاكر" channels={channels.filter((c: any) => c.type === 0).map((c: any) => ({ id: c.id, name: c.name }))} />
       <TicketsForm guildId={params.guildId} initial={initial} channels={channels} roles={roles} />
     </div>
   );
