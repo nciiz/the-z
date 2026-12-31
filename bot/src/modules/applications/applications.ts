@@ -158,6 +158,11 @@ export function registerApplicationComponents(router: ComponentRouter): void {
   router.registerButton("apply_start_", (i, c) => open(i, c, i.customId.split("_")[2], 0));
   router.registerButton("apply_next_", (i, c) => open(i, c, i.customId.split("_")[2], Number(i.customId.split("_")[3])));
   router.registerButton("apply_review_", review);
+  router.registerSelect("apply_select", async (i, c) => {
+    await open(i as never, c, (i as { values: string[] } & typeof i).values[0], 0);
+    // إعادة ضبط القائمة حتى يقدر العضو يختار نفس الخيار من جديد
+    await i.message.edit({ components: i.message.components }).catch(() => null);
+  });
   router.registerModal("apply_modal_", submit);
   router.registerModal("apply_decide_", async (i, c) => {
     if (!(await canReview(i, c))) return void (await i.reply(quiet("ما عندك صلاحية مراجعة الطلبات")));

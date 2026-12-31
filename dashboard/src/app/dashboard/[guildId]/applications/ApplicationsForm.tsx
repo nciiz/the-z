@@ -42,6 +42,15 @@ export default function ApplicationsForm({ guildId, initial, channels, roles }: 
           {select("روم اللوحة", value.panelChannelId, channels, (v) => set({ panelChannelId: v }), "اختر روم")}
           {select("روم مراجعة الطلبات", value.reviewChannelId, channels, (v) => set({ reviewChannelId: v }), "اختر روم")}
         </div>
+        <label className="block text-sm">طريقة الاختيار في اللوحة
+          <select className="input mt-1" value={value.style ?? "menu"} onChange={(e) => set({ style: e.target.value as "menu" | "buttons" | "both" })}>
+            <option value="menu">قائمة منسدلة</option><option value="buttons">أزرار</option><option value="both">الاثنين</option>
+          </select>
+        </label>
+        {value.style !== "buttons" && input("النص الظاهر على القائمة", value.placeholder ?? "", (placeholder) => set({ placeholder }), 100)}
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={value.showIcon !== false} onChange={(e) => set({ showIcon: e.target.checked })} />إظهار اسم السيرفر وأيقونته</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={value.showDetails !== false} onChange={(e) => set({ showDetails: e.target.checked })} />إظهار عدد الأسئلة والرتبة ومدة إعادة التقديم</label>
+        {input("نص أسفل اللوحة (اختياري)", value.footer ?? "", (footer) => set({ footer }), 500)}
         {input("عنوان الامبد", value.title, (title) => set({ title }), 256)}
         {input("وصف الامبد", value.description, (description) => set({ description }), 2000, true)}
         {input("رابط صورة الامبد (اختياري)", value.image, (image) => set({ image }), 500)}

@@ -37,6 +37,9 @@ export async function saveApplications(guildId: string, input: IApplicationsConf
     title: text(input.title, 256) || "التقديم", description: text(input.description, 2000),
     color: /^#[0-9a-f]{6}$/i.test(input.color) ? input.color : "#0f766e",
     image: text(input.image, 500),
+    style: ["menu", "buttons", "both"].includes(input.style ?? "") ? input.style : "menu",
+    placeholder: text(input.placeholder, 100), footer: text(input.footer, 500),
+    showIcon: input.showIcon !== false, showDetails: input.showDetails !== false,
     panelMessageId: before?.panelChannelId === input.panelChannelId ? before?.panelMessageId ?? "" : ""
   };
   const store = () => GuildConfig.findOneAndUpdate({ guildId }, { $set: { applications: value } }, { upsert: true });
@@ -46,13 +49,41 @@ export async function saveApplications(guildId: string, input: IApplicationsConf
   const open = forms.filter((f) => f.open);
   if (!value.enabled || !value.panelChannelId || !open.length) return { ok: false, value, message: "تم الحفظ، لكن النشر يحتاج تفعيل الميزة وروم اللوحة وتقديماً مفتوحاً" };
   const buttons = open.map((f) => ({ type: 2, style: 1, label: f.name, custom_id: `apply_start_${f.id}` }));
+  // اسم السيرفر وأيقونته في رأس اللوحة
+  const guildRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}`, { headers: botHeaders(), cache: "no-store" });
+  const guild = guildRes.ok ? ((await guildRes.json()) as { name: string; icon: string | null }) : null;
+  const icon = guild?.icon ? `https://cdn.discordapp.com/icons/${guildId}/${guild.icon}.png?size=256` : undefined;
+
+  const details = (f: (typeof open)[number]) => [
+    f.description,
+    value.showDetails ? [
+      `الأسئلة: ${f.questions.length}`,
+      f.roleId ? `الرتبة: <@&${f.roleId}>` : "",
+      f.cooldownHours ? `إعادة التقديم بعد: ${f.cooldownHours} ساعة` : ""
+    ].filter(Boolean).join("  |  ") : ""
+  ].filter(Boolean).join("\n") || "\u200b";
+
+  const components: object[] = [];
+  if (value.style !== "buttons") {
+    components.push({ type: 1, components: [{
+      type: 3, custom_id: "apply_select", placeholder: value.placeholder || "اختر التقديم المناسب لك",
+      options: open.map((f) => ({ label: f.name.slice(0, 100), value: f.id, description: (f.description || `${f.questions.length} أسئلة`).replace(/\n/g, " ").slice(0, 100) }))
+    }] });
+  }
+  if (value.style !== "menu") {
+    for (let i = 0; i < buttons.length; i += 5) components.push({ type: 1, components: buttons.slice(i, i + 5) });
+  }
   const body = {
     embeds: [{
+      ...(guild && value.showIcon ? { author: { name: guild.name, ...(icon ? { icon_url: icon } : {}) } } : {}),
       title: value.title, color: parseInt(value.color.slice(1), 16),
-      description: [value.description, ...open.filter((f) => f.description).map((f) => `**${f.name}**\n${f.description}`)].filter(Boolean).join("\n\n").slice(0, 4000),
-      ...(value.image ? { image: { url: value.image } } : {})
+      description: value.description,
+      fields: open.map((f) => ({ name: f.name, value: details(f).slice(0, 450) })),
+      ...(icon && value.showIcon ? { thumbnail: { url: icon } } : {}),
+      ...(value.image ? { image: { url: value.image } } : {}),
+      ...(value.footer ? { footer: { text: value.footer } } : {})
     }],
-    components: Array.from({ length: Math.ceil(buttons.length / 5) }, (_, i) => ({ type: 1, components: buttons.slice(i * 5, i * 5 + 5) }))
+    components
   };
   const send = (method: string, path: string) => fetch(`https://discord.com/api/v10/channels/${value.panelChannelId}/messages${path}`, {
     method, headers: { ...botHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store"

@@ -890,4 +890,9 @@ export interface IApplicationsConfig {
   enabled: boolean; panelChannelId: string; reviewChannelId: string; reviewerRoleIds: string[];
   title: string; description: string; color: string; image: string; panelMessageId?: string;
   forms: IApplicationForm[];
+  style?: "menu" | "buttons" | "both";
+  placeholder?: string;
+  footer?: string;
+  showIcon?: boolean;
+  showDetails?: boolean;
 }
