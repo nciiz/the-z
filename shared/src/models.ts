@@ -18,3 +18,4 @@ export * from "./models/StreakUser";
 export * from "./models/GameScore";
 export * from "./models/FreeGamePost";
 export * from "./models/SocialState";
+export * from "./models/Application";

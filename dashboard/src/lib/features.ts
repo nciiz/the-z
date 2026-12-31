@@ -1,4 +1,4 @@
-import { Activity, Archive, Award, BarChart3, Bell, BookOpen, Clock, DoorOpen, Download, FileText, Film, Flame, Gamepad2, Gauge, Gavel, Gift, Hash, HeartPulse, History, ImageOff, KeyRound, LayoutTemplate, Lightbulb, List, Lock, MessageSquare, Mic, Palette, Radio, ScrollText, Settings, ShieldAlert, ShieldCheck, SmilePlus, Star, Terminal, Ticket, TrendingUp, UserCog, Users } from "lucide-react";
+import { ClipboardList, Activity, Archive, Award, BarChart3, Bell, BookOpen, Clock, DoorOpen, Download, FileText, Film, Flame, Gamepad2, Gauge, Gavel, Gift, Hash, HeartPulse, History, ImageOff, KeyRound, LayoutTemplate, Lightbulb, List, Lock, MessageSquare, Mic, Palette, Radio, ScrollText, Settings, ShieldAlert, ShieldCheck, SmilePlus, Star, Terminal, Ticket, TrendingUp, UserCog, Users } from "lucide-react";
 
 export const FEATURE_GROUPS = [
   { title: "الأساسيات", items: [
@@ -19,6 +19,7 @@ export const FEATURE_GROUPS = [
   ] },
   { title: "المجتمع", items: [
     { href: "/welcome", label: "الترحيب والمغادرة", icon: DoorOpen, about: "الرسائل والصور والرتبة التلقائية", key: "welcome" },
+    { href: "/applications", label: "التقديم", icon: ClipboardList, about: "أسئلة ومراجعة وقبول أو رفض", key: "applications" },
     { href: "/tickets", label: "التذاكر", icon: Ticket, about: "لوحة التذاكر والأقسام والإغلاق", key: "tickets" },
     { href: "/ticket-rating", label: "تقييم التذاكر", icon: Star, about: "رسالة التقييم وروم النتائج", key: "" },
     { href: "/suggestions", label: "الاقتراحات", icon: Lightbulb, about: "روم الاقتراحات والتصويت وصورتها", key: "suggestions" },

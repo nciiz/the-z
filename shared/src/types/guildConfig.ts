@@ -428,6 +428,8 @@ export interface IGuildConfig {
   };
 
   commandOverrides: ICommandOverride[];
+  /** نظام التقديم */
+  applications?: IApplicationsConfig;
   /** إشعارات Kick ويوتيوب */
   socials?: ISocialSubscription[];
   games?: IGamesConfig;
@@ -876,4 +878,16 @@ export interface ISocialSubscription {
   title?: string;
   color?: string;
   linkButton?: boolean;
+}
+
+export interface IApplicationForm {
+  id: string; name: string; description: string; open: boolean; roleId: string;
+  acceptMessage: string; rejectMessage: string; cooldownHours: number;
+  questions: { label: string; long: boolean; required: boolean }[];
+}
+
+export interface IApplicationsConfig {
+  enabled: boolean; panelChannelId: string; reviewChannelId: string; reviewerRoleIds: string[];
+  title: string; description: string; color: string; image: string; panelMessageId?: string;
+  forms: IApplicationForm[];
 }

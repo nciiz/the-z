@@ -1,5 +1,6 @@
 import { ExtendedClient } from "../client";
 import { componentRouter } from "../handlers/componentRouter";
+import { registerApplicationComponents } from "./applications/applications";
 import { registerTicketComponents } from "./tickets/ticketManager";
 import { registerTempVoiceComponents } from "./tempVoice/voiceManager";
 import { registerColorComponents } from "./roles/colorRoles";
@@ -28,6 +29,7 @@ import { registerFlushHandler, registerRecurring, startScheduler } from "../sche
 /** نقطة تجميع مركزية: تسجّل كل معالجات الأزرار/القوائم الخاصة بكل موديول، وتشغّل المهام الدورية */
 export function registerAllModules(client: ExtendedClient) {
   registerTicketComponents(componentRouter);
+  registerApplicationComponents(componentRouter);
   registerTempVoiceComponents(componentRouter);
   registerColorComponents(componentRouter);
   registerSelfRoleComponents(componentRouter);
